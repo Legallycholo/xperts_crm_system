@@ -6,6 +6,9 @@ import { usePathname } from "next/navigation";
 import { Ellipsis, Sparkles } from "lucide-react";
 import { Sheet } from "@/components/ui/sheet";
 import { useAi } from "@/components/ai/ai-provider";
+import { useSession } from "@/components/session-provider";
+import { ROLES } from "@/lib/auth/roles";
+import { SignOutButton } from "./sign-out-button";
 import { cn } from "@/lib/utils";
 import { MOBILE_MORE, MOBILE_TABS, isActive } from "./nav-config";
 import { useNavHref } from "./use-nav-href";
@@ -15,6 +18,7 @@ export function BottomTabs() {
   const href = useNavHref();
   const { openPanel } = useAi();
   const [moreOpen, setMoreOpen] = useState(false);
+  const { email, role, companyName } = useSession();
   const moreActive = MOBILE_MORE.some((i) => isActive(pathname, i.href));
   const tab = "flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-medium transition-colors";
 
@@ -54,6 +58,13 @@ export function BottomTabs() {
             </li>
           ))}
         </ul>
+        <div className="border-t border-line px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-sm text-ink-600">
+          <p className="truncate font-medium text-ink-900">{companyName}</p>
+          <p className="truncate">
+            {email} · {ROLES.find((r) => r.role === role)?.label}
+          </p>
+          <SignOutButton className="-ml-3 mt-1" />
+        </div>
       </Sheet>
     </>
   );

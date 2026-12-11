@@ -3,7 +3,7 @@
 import { Badge } from "@/components/ui/badge";
 import { DataTable } from "@/components/ui/data-table";
 import { can } from "@/lib/auth/roles";
-import { useRole } from "@/lib/auth/use-role";
+import { useRole } from "@/components/session-provider";
 import { formatCurrency } from "@/lib/metrics";
 import type { Contact, Stage } from "@/lib/mock-data";
 

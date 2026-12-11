@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { can, type Permission } from "@/lib/auth/roles";
-import { useRole } from "@/lib/auth/use-role";
+import { useRole } from "@/components/session-provider";
 
 export function Can({ permission, children, fallback = null }: { permission: Permission; children: ReactNode; fallback?: ReactNode }) {
   const role = useRole();

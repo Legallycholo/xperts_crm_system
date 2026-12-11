@@ -1,6 +1,6 @@
 # Xperts CRM System: Implementation Plan
 
-Status: Phase 0 and the Phase 1 shell are built on sample data (see section 11). Live data, real auth and AI agents are not built yet.
+Status: Phase 0, the Phase 1 shell and real sign-in with roles are built; dashboard numbers are still sample data (see section 11). Live data and AI agents are not built yet.
 
 ## 1. Purpose
 
@@ -30,6 +30,8 @@ Still open (defaults apply if not answered):
 | 3 | Where do finances come from? (QuickBooks, Xero, Stripe, bank export, spreadsheet) | CSV/Google Sheets import first, then one accounting connector |
 | 5 | Hosting | Vercel (app) + Supabase (database/auth) |
 | 6 | Does the team already have a brand logo/typeface? | Inter font, placeholder wordmark |
+
+Decided since: Supabase for sign-in and database (project created by the owner).
 
 ## 3. Recommended stack
 
@@ -192,8 +194,13 @@ Syncs run on a schedule, are idempotent (re-running does not duplicate rows), an
 | Next.js, Tailwind, design tokens, button and component library, style guide page | Done |
 | Sidebar, mobile bottom tabs, date range, Ask AI panel (canned answers) | Done |
 | Home, Marketing, Money, Customers, AI Agents, Integrations, Settings pages | Done, sample data |
-| Role model (Owner, Marketer, Viewer) with role preview in Settings | Done (client-side preview only) |
-| Real sign-in and database-enforced roles (Supabase) | Not started (Phase 1b) |
+| Role model (Owner, Marketer, Viewer) | Done |
+| Real sign-in (Supabase Auth, email + password with email confirmation) | Done |
+| Companies, memberships, invitations, audit log with row-level security | Done and tested against the live project |
+| Team management in Settings (invite, change role, remove, leave) | Done |
+| Database-enforced masking of contact emails for Viewers | Not started: needs the contacts table (Phase 4). The UI masks them today |
+| Budgets and expenses saved in the database, editable by Owner and Marketer | Not started (Phase 2) |
+| Invitation emails sent by the app | Not started: invitees sign up themselves for now |
 | Installable PWA manifest | Done; offline snapshot not started |
 | GA4 and Google Ads connectors, finance import | Not started (Phase 2) |
 | AI agents | Not started (Phase 3) |

@@ -1,23 +1,49 @@
 import type { Metadata } from "next";
-import { RolePreview } from "@/components/settings/role-preview";
+import { redirect } from "next/navigation";
+import { InviteForm, RemoveMemberButton, RevokeInvitationButton, RoleForm } from "@/components/settings/team-controls";
+import { RoleReference } from "@/components/settings/role-reference";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
+import { ROLES } from "@/lib/auth/roles";
+import { getSessionState } from "@/lib/auth/session";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Settings" };
 
-export default function SettingsPage() {
+const roleLabel = (role: string) => ROLES.find((r) => r.role === role)?.label ?? role;
+
+export default async function SettingsPage() {
+  const state = await getSessionState();
+  if (state.status !== "ready") redirect("/login");
+  const { session } = state;
+  const isOwner = session.role === "owner";
+
+  const supabase = await createClient();
+  const [{ data: company }, { data: members }, { data: invites }] = await Promise.all([
+    supabase.from("companies").select("name, currency, timezone").eq("id", session.companyId).single(),
+    supabase.from("memberships").select("user_id, role, created_at").eq("company_id", session.companyId).order("created_at", { ascending: true }),
+    isOwner
+      ? supabase.from("invitations").select("id, email, role, expires_at").eq("company_id", session.companyId).is("accepted_at", null).order("created_at", { ascending: true })
+      : Promise.resolve({ data: [] as { id: string; email: string; role: string; expires_at: string }[] }),
+  ]);
+
+  const ids = (members ?? []).map((m) => m.user_id);
+  const { data: profiles } = ids.length ? await supabase.from("profiles").select("id, full_name, email").in("id", ids) : { data: [] };
+  const byId = new Map((profiles ?? []).map((p) => [p.id, p]));
+
   return (
     <>
-      <PageHeader title="Settings" description="Company, team and preferences." />
-      <RolePreview />
+      <PageHeader title="Settings" description="Company, team and roles." />
+
       <Card>
         <CardHeader title="Company" />
         <CardBody>
           <dl className="grid gap-4 sm:grid-cols-3">
             {[
-              ["Company", "Xperts (sample)"],
-              ["Currency", "US dollar"],
-              ["Time zone", "Set when Google accounts connect"],
+              ["Company", company?.name ?? session.companyName],
+              ["Currency", company?.currency ?? "USD"],
+              ["Time zone", company?.timezone ?? "UTC"],
             ].map(([k, v]) => (
               <div key={k}>
                 <dt className="text-sm text-ink-600">{k}</dt>
@@ -27,6 +53,56 @@ export default function SettingsPage() {
           </dl>
         </CardBody>
       </Card>
+
+      <Card>
+        <CardHeader title="Team" description={isOwner ? "Invite people and choose what they can do." : "The people with access to this company."} />
+        <CardBody className="space-y-6">
+          {isOwner && <InviteForm />}
+
+          <ul className="divide-y divide-line" aria-label="Team members">
+            {(members ?? []).map((m) => {
+              const p = byId.get(m.user_id);
+              const name = p?.full_name || p?.email || "Team member";
+              const isMe = m.user_id === session.userId;
+              return (
+                <li key={m.user_id} className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium text-ink-900">
+                      {name} {isMe && <Badge tone="brand">You</Badge>}
+                    </p>
+                    {p?.email && p.email !== name && <p className="truncate text-sm text-ink-600">{p.email}</p>}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {isOwner ? <RoleForm userId={m.user_id} role={m.role} name={name} /> : <Badge>{roleLabel(m.role)}</Badge>}
+                    {(isOwner || isMe) && <RemoveMemberButton userId={m.user_id} name={name} leaving={isMe} />}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+
+          {isOwner && (invites ?? []).length > 0 && (
+            <div>
+              <h3 className="text-sm font-semibold text-ink-900">Pending invitations</h3>
+              <ul className="mt-2 divide-y divide-line" aria-label="Pending invitations">
+                {(invites ?? []).map((i) => (
+                  <li key={i.id} className="flex items-center justify-between gap-2 py-2">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium">{i.email}</p>
+                      <p className="text-xs text-ink-600">
+                        {roleLabel(i.role)}, expires {new Date(i.expires_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                      </p>
+                    </div>
+                    <RevokeInvitationButton id={i.id} email={i.email} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </CardBody>
+      </Card>
+
+      <RoleReference current={session.role} />
     </>
   );
 }
