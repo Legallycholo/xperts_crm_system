@@ -36,7 +36,7 @@ export default async function FlowsPage() {
       </div>
 
       {flows.length === 0 ? (
-        <EmptyState title="No flows yet" action={writer ? <NewFlowButton segments={segments.map((s) => ({ id: s.id, name: s.name }))} /> : undefined}>
+        <EmptyState title="No flows yet">
           For example: when someone clicks an ad but has not bought, send a welcome email, wait 3 days, then a reminder.
         </EmptyState>
       ) : (

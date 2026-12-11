@@ -93,7 +93,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
 
       {view === "contacts" &&
         (contacts.length === 0 ? (
-          <EmptyState title="No contacts yet" action={writer ? <AddContactButton /> : undefined}>
+          <EmptyState title="No contacts yet">
             Add people one at a time or import a CSV file with their names and emails. Their ad clicks and orders can be logged against them.
           </EmptyState>
         ) : (
@@ -129,7 +129,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
             </Card>
           )}
           {segments.length === 0 ? (
-            <EmptyState title="No segments yet" action={writer ? <NewSegmentButton /> : undefined}>
+            <EmptyState title="No segments yet">
               A segment is a group of people who match rules, like &ldquo;clicked an ad but has not bought&rdquo;. Membership updates by itself.
             </EmptyState>
           ) : (
@@ -170,7 +170,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
           {isSample ? (
             <EmptyState title="Deals appear here">Track opportunities from new to won. Add your first contact, then add a deal.</EmptyState>
           ) : deals.length === 0 ? (
-            <EmptyState title="No deals yet" action={writer ? <AddDealButton contacts={real.slice(0, 300).map((c) => ({ id: c.id, label: contactLabel.get(c.id) ?? c.id }))} /> : undefined}>
+            <EmptyState title="No deals yet">
               Track opportunities from new to won.
             </EmptyState>
           ) : (

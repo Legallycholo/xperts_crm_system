@@ -15,7 +15,7 @@ export function DataTable<T>({ columns, rows, rowKey, caption }: { columns: Colu
   const rest = columns.filter((c) => c !== primary);
   return (
     <>
-      <div className="hidden overflow-x-auto md:block">
+      <div className="hidden overflow-x-auto md:block" tabIndex={0} role="region" aria-label={caption}>
         <table className="w-full text-sm">
           <caption className="sr-only">{caption}</caption>
           <thead>

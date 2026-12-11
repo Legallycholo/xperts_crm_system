@@ -1,6 +1,6 @@
 # Xperts CRM System: Implementation Plan
 
-Status: Phase 0, the Phase 1 shell and real sign-in with roles are built; dashboard numbers are still sample data (see section 11). Live data and AI agents are not built yet.
+Status: Phases 0 to 5 are built (see section 11). The app shows sample data until a company imports a CSV or connects Google. Google connectors, Claude answers and email sending need credentials that only the account owner can supply.
 
 ## 1. Purpose
 
@@ -191,20 +191,19 @@ Syncs run on a schedule, are idempotent (re-running does not duplicate rows), an
 
 | Item | State |
 |------|-------|
-| Next.js, Tailwind, design tokens, button and component library, style guide page | Done |
-| Sidebar, mobile bottom tabs, date range, Ask AI panel (canned answers) | Done |
-| Home, Marketing, Money, Customers, AI Agents, Integrations, Settings pages | Done, sample data |
-| Role model (Owner, Marketer, Viewer) | Done |
-| Real sign-in (Supabase Auth, email + password with email confirmation) | Done |
-| Companies, memberships, invitations, audit log with row-level security | Done and tested against the live project |
-| Team management in Settings (invite, change role, remove, leave) | Done |
-| Database-enforced masking of contact emails for Viewers | Not started: needs the contacts table (Phase 4). The UI masks them today |
-| Budgets and expenses saved in the database, editable by Owner and Marketer | Not started (Phase 2) |
-| Invitation emails sent by the app | Not started: invitees sign up themselves for now |
-| Installable PWA manifest | Done; offline snapshot not started |
-| GA4 and Google Ads connectors, finance import | Not started (Phase 2) |
-| AI agents | Not started (Phase 3) |
-| Quick-add floating button on mobile | Not started |
+| Design system, style guide, sidebar and bottom tabs, date range | Done |
+| Real sign-in, companies, roles (Owner, Marketer, Viewer), team management, audit log | Done and tested against the live project |
+| Phase 2: database tables for ads, analytics, budgets, expenses, revenue, integrations | Done, row-level security on every table |
+| Phase 2: CSV import for ads campaigns, devices, locations, analytics, expenses, revenue, contacts | Done and tested live |
+| Phase 2: budgets, expenses and revenue saved in the database (Owner and Marketer) | Done |
+| Phase 2: Google Analytics 4 and Google Ads connectors, daily sync endpoint | Built and unit-tested on fixtures. Not yet run against real Google accounts: needs credentials (see README) |
+| Phase 3: Budget Advisor, Ads Analyst, Anomaly Watcher, Weekly Briefing, CRM Segmenter | Done, rule-based, with approve / dismiss and a run log |
+| Phase 3: Ask AI | Done. Built-in rules by default; Claude tool-use when `ANTHROPIC_API_KEY` is set (untested against the live API) |
+| Phase 4: contacts (personal details split into a table only Owner and Marketer can read), segments, deals, activity | Done. Viewers get no personal details from the database |
+| Phase 5: flows planner (emails, waits, tasks per segment) | Done as plans only; nothing is sent until an email provider is connected |
+| Phase 5: notification bell, notification preferences, mobile quick add, offline page | Done. The offline page deliberately caches no company data |
+| Invitation and weekly-briefing emails | Not started: needs an email provider |
+| Accessibility audit with axe, performance budget | See section 12 |
 
 ## 12. Testing and quality
 
@@ -226,4 +225,4 @@ Syncs run on a schedule, are idempotent (re-running does not duplicate rows), an
 
 ## 14. Next step
 
-Confirm the finance source (decision 3) or accept the defaults for the remaining open items in section 2, then begin Phase 0.
+Work through the manual setup steps in the README (Supabase URLs, hosting variables, Google credentials, email provider), then connect real accounts and reconcile the numbers against Google's own reports.

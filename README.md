@@ -4,22 +4,22 @@ Marketing performance, finances and AI agents in one place, for desktop and phon
 
 ## Status
 
-Phase 0 (foundations), the Phase 1 app shell and Phase 1b (real sign-in with roles) are built. Dashboard numbers are still **sample data**: nothing is connected to real Google Ads, Google Analytics or finance sources yet.
+Phases 0 to 5 are built. The app starts on **sample data** and switches to real numbers as soon as a company imports a CSV (Integrations page) or connects Google. Sign-in, companies, roles, budgets, expenses, revenue, contacts, segments, deals, flows, AI agent results and alerts all live in Supabase (Postgres with row-level security).
 
-Sign-in, companies, team invitations and the Owner / Marketer / Viewer roles are real and run on Supabase (Postgres with row-level security).
+What needs your credentials before it can run against real services: Google Analytics 4 and Google Ads connections, the daily sync, Claude-powered Ask AI answers and any email sending. Without them the app still works with CSV import and the built-in rule-based agents.
 
 ## Run it
 
 ```bash
 npm install
-cp .env.example .env.local   # then fill in your Supabase URL and publishable key
+cp .env.example .env.local   # fill in the Supabase URL and publishable key; the rest is optional
 npm run dev      # http://localhost:3000
-npm test         # unit tests for metric math and sample data
+npm test         # unit tests: metrics, import, Google parsing, agents, segments, flows
 npm run lint
 npm run build
 ```
 
-Pages: Home, Marketing (Google Ads and Analytics), Money, Customers, AI Agents, Integrations, Settings, and `/styleguide` for every button and component.
+Pages: Home, Marketing (Google Ads and Analytics), Money, Customers (contacts, segments, deals), AI Agents, Flows, Integrations, Settings, and `/styleguide` for every button and component.
 
 ## Supabase setup
 
@@ -36,7 +36,22 @@ Team flow: an Owner invites an email address with a role in Settings. If that pe
 - `src/components/ui/` buttons, cards, badges, tables, sheet and other building blocks
 - `src/components/layout/` sidebar, top bar and mobile bottom tabs
 - `src/lib/metrics.ts` ratio math and formatters (tested)
-- `src/lib/mock-data.ts` deterministic sample data, to be replaced by live connectors in Phase 2
+- `src/lib/data/` the dataset layer: sample generator, database loader and the pure calculations every page uses
+- `src/lib/agents/` rule-based agents, the read-only tool layer and the optional Claude client
+- `src/lib/google/` GA4 and Google Ads connectors, OAuth and token encryption; `src/app/api/` OAuth and cron routes
+- `src/lib/import/` CSV parsing for each import kind
+- `src/lib/crm/`, `src/lib/flows/` segments, contact loading and flow step validation
 - `src/lib/auth/roles.ts` the Owner, Marketer and Viewer permission model, and `session.ts` which loads the signed-in user's role from the database
 - `src/lib/supabase/` browser, server and session-refresh clients; `src/proxy.ts` refreshes sessions
 - `supabase/migrations/` database schema, security policies and triggers
+
+## Environment variables
+
+See `.env.example`. Only the two Supabase values are required. Server-only keys (`SUPABASE_SECRET_KEY`, `INTEGRATION_ENCRYPTION_KEY`, `CRON_SECRET`, Google and Anthropic keys) must be set in your hosting provider and never in a `NEXT_PUBLIC_` variable. `vercel.json` schedules the daily sync at 06:17 UTC; the endpoint requires `CRON_SECRET`.
+
+## Google connections (manual setup)
+
+1. In Google Cloud, create an OAuth client (Web application) and enable the Google Analytics Data API, Google Analytics Admin API and Google Ads API. Add `<your app URL>/api/integrations/google/callback` as an authorised redirect URI.
+2. Apply for a Google Ads developer token (API Center in a manager account). Approval can take days or weeks. Until then use CSV import for ads data.
+3. Check the current Google Ads API version and set `GOOGLE_ADS_API_VERSION`.
+4. Add the variables, then press Connect on the Integrations page.

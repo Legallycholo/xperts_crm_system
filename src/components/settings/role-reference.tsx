@@ -7,7 +7,7 @@ export function RoleReference({ current }: { current: Role }) {
     <Card>
       <CardHeader title="What each role can do" description={`You are signed in as ${ROLES.find((r) => r.role === current)?.label}.`} />
       <CardBody className="space-y-4">
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="What each role can do">
           <table className="w-full text-sm">
             <caption className="sr-only">What each role can do</caption>
             <thead>

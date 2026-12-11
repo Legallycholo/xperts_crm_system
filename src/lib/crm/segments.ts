@@ -31,7 +31,7 @@ function fieldValue(c: CrmContact, field: Field, now: Date): string | number {
     case "stage": return c.stage;
     case "source": return c.source.toLowerCase();
     case "lifetime_value": return c.lifetimeValue;
-    case "days_since_activity": return daysBetween(c.lastActivityAt ?? null, now);
+    case "days_since_activity": return daysBetween(c.lastActivityAt ?? c.createdAt, now);
     case "days_since_created": return daysBetween(c.createdAt, now);
     case "ad_clicks_30d": return c.adClicks30d;
     case "orders_30d": return c.orders30d;

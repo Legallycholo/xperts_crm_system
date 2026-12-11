@@ -14,11 +14,12 @@ describe("segment rules", () => {
     expect(matchesSegment(c({ stage: "customer", lifetimeValue: 500 }), [...rules], NOW)).toBe(false);
     expect(matchesSegment(c({ source: "Google / CPC" }), [{ field: "source", op: "contains", value: "cpc" }], NOW)).toBe(true);
   });
-  it("computes days since activity, treating no activity as infinitely long", () => {
+  it("computes days since activity, falling back to the created date when there is none", () => {
     const quiet = [{ field: "days_since_activity", op: "gt", value: 45 }] as const;
     expect(matchesSegment(c({ lastActivityAt: "2026-10-01T00:00:00Z" }), [...quiet], NOW)).toBe(true);
     expect(matchesSegment(c({ lastActivityAt: "2026-12-05T00:00:00Z" }), [...quiet], NOW)).toBe(false);
-    expect(matchesSegment(c({ lastActivityAt: null }), [...quiet], NOW)).toBe(true);
+    expect(matchesSegment(c({ lastActivityAt: null, createdAt: "2026-09-01T00:00:00Z" }), [...quiet], NOW)).toBe(true);
+    expect(matchesSegment(c({ lastActivityAt: null, createdAt: "2026-12-09T00:00:00Z" }), [...quiet], NOW)).toBe(false);
   });
   it("updates membership as behaviour changes", () => {
     const rules = [{ field: "ad_clicks_30d", op: "gte", value: 1 }, { field: "stage", op: "neq", value: "customer" }] as const;
