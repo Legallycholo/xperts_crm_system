@@ -1,6 +1,6 @@
 # Xperts CRM System: Implementation Plan
 
-Status: PLAN ONLY. Nothing in this document has been implemented.
+Status: Phase 0 and the Phase 1 shell are built on sample data (see section 11). Live data, real auth and AI agents are not built yet.
 
 ## 1. Purpose
 
@@ -56,7 +56,7 @@ Still open (defaults apply if not answered):
 | `--blue-50` | `#EFF6FF` | Page sections, hover on white |
 | `--white` | `#FFFFFF` | Cards, surfaces, nav |
 | `--ink-900` | `#0F172A` | Primary text |
-| `--ink-500` | `#64748B` | Secondary text, axis labels |
+| `--ink-600` | `#475569` | Secondary text, axis labels (passes AA contrast on white and light blue) |
 | `--line` | `#E2E8F0` | Borders and dividers |
 
 Semantic colors, used sparingly so the app stays blue/white: green `#16A34A` for positive change, red `#DC2626` for negative change/destructive actions, amber `#D97706` for warnings. Every text/background pair must pass WCAG AA contrast (4.5:1). Charts use shades of blue plus one neutral gray; never rely on color alone (add labels or patterns).
@@ -184,6 +184,20 @@ Syncs run on a schedule, are idempotent (re-running does not duplicate rows), an
 | 3. AI agents | Tool layer, Budget Advisor, Ads Analyst, Anomaly Watcher, Weekly Briefing, Ask AI panel | Recommendations cite real data and need approval to act |
 | 4. CRM depth | Contacts, segments, deals, activity timeline, CRM Segmenter | Segments update from real behavior |
 | 5. Campaigns and polish | Campaign/flow builder (Klaviyo-style), notifications, PWA offline, performance and accessibility pass | Passes accessibility and performance targets |
+
+### Implementation status
+
+| Item | State |
+|------|-------|
+| Next.js, Tailwind, design tokens, button and component library, style guide page | Done |
+| Sidebar, mobile bottom tabs, date range, Ask AI panel (canned answers) | Done |
+| Home, Marketing, Money, Customers, AI Agents, Integrations, Settings pages | Done, sample data |
+| Role model (Owner, Marketer, Viewer) with role preview in Settings | Done (client-side preview only) |
+| Real sign-in and database-enforced roles (Supabase) | Not started (Phase 1b) |
+| Installable PWA manifest | Done; offline snapshot not started |
+| GA4 and Google Ads connectors, finance import | Not started (Phase 2) |
+| AI agents | Not started (Phase 3) |
+| Quick-add floating button on mobile | Not started |
 
 ## 12. Testing and quality
 

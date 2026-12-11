@@ -1,0 +1,25 @@
+"use client";
+
+import { Area, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { formatCurrency, formatCurrencyCompact } from "@/lib/metrics";
+import type { SeriesPoint } from "@/lib/mock-data";
+
+export function SpendRevenueChart({ data }: { data: SeriesPoint[] }) {
+  const totalSpend = data.reduce((s, d) => s + d.spend, 0);
+  const totalRevenue = data.reduce((s, d) => s + d.revenue, 0);
+  return (
+    <div role="img" aria-label={`Spend versus revenue over time. Total spend ${formatCurrency(totalSpend)}, total revenue ${formatCurrency(totalRevenue)}.`} className="h-60 w-full md:h-72">
+      <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 640, height: 288 }}>
+        <ComposedChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+          <CartesianGrid stroke="#e2e8f0" vertical={false} />
+          <XAxis dataKey="label" tick={{ fill: "#475569", fontSize: 12 }} tickLine={false} axisLine={{ stroke: "#e2e8f0" }} minTickGap={24} />
+          <YAxis tick={{ fill: "#475569", fontSize: 12 }} tickLine={false} axisLine={false} width={48} tickFormatter={(v: number) => formatCurrencyCompact(v)} />
+          <Tooltip formatter={(v) => formatCurrency(Number(v))} contentStyle={{ borderRadius: 8, borderColor: "#e2e8f0" }} />
+          <Legend verticalAlign="top" height={28} iconType="plainline" />
+          <Area type="monotone" dataKey="revenue" name="Revenue" stroke="#1d4ed8" strokeWidth={2} fill="#dbeafe" fillOpacity={0.8} />
+          <Line type="monotone" dataKey="spend" name="Ad spend" stroke="#0f172a" strokeWidth={2} strokeDasharray="5 4" dot={false} />
+        </ComposedChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
