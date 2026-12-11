@@ -2,7 +2,7 @@
 
 import { usePathname, useSearchParams } from "next/navigation";
 import { LinkSegmented } from "@/components/ui/link-segmented";
-import { RANGES, parseRange } from "@/lib/mock-data";
+import { RANGES, parseRange } from "@/lib/data/ranges";
 
 export function DateRange() {
   const pathname = usePathname();

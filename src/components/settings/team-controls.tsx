@@ -4,7 +4,7 @@ import { useActionState, useState } from "react";
 import { UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
-import { changeRole, inviteMember, removeMember, revokeInvitation, type TeamState } from "@/app/(app)/settings/actions";
+import { changeRole, inviteMember, removeMember, revokeInvitation, saveNotificationPrefs, type TeamState } from "@/app/(app)/settings/actions";
 import { ROLES, type Role } from "@/lib/auth/roles";
 
 const INITIAL: TeamState = {};
@@ -118,6 +118,33 @@ export function RevokeInvitationButton({ id, email }: { id: string; email: strin
         Cancel
       </Button>
       {state.error && <p className="text-xs text-red-700">{state.error}</p>}
+    </form>
+  );
+}
+
+export function NotificationPrefsForm({ alertsInApp, weeklyEmail }: { alertsInApp: boolean; weeklyEmail: boolean }) {
+  const [state, action, pending] = useActionState(saveNotificationPrefs, INITIAL);
+  const box = "mt-0.5 size-5 shrink-0 accent-brand-600";
+  return (
+    <form action={action} className="space-y-4">
+      <label className="flex items-start gap-3 text-sm">
+        <input type="checkbox" name="alerts_in_app" defaultChecked={alertsInApp} className={box} />
+        <span>
+          <span className="font-medium text-ink-900">Show alerts and suggestions in the bell</span>
+          <span className="block text-ink-600">The number on the bell counts open alerts and suggestions waiting for a decision.</span>
+        </span>
+      </label>
+      <label className="flex items-start gap-3 text-sm">
+        <input type="checkbox" name="weekly_briefing_email" defaultChecked={weeklyEmail} className={box} />
+        <span>
+          <span className="font-medium text-ink-900">Email me the weekly briefing</span>
+          <span className="block text-ink-600">Saved now. Emails start once an email provider is connected for this app.</span>
+        </span>
+      </label>
+      <Notice state={state} />
+      <Button type="submit" loading={pending}>
+        Save preferences
+      </Button>
     </form>
   );
 }

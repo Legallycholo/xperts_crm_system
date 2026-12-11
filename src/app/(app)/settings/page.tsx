@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { InviteForm, RemoveMemberButton, RevokeInvitationButton, RoleForm } from "@/components/settings/team-controls";
+import { InviteForm, NotificationPrefsForm, RemoveMemberButton, RevokeInvitationButton, RoleForm } from "@/components/settings/team-controls";
 import { RoleReference } from "@/components/settings/role-reference";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -20,12 +20,13 @@ export default async function SettingsPage() {
   const isOwner = session.role === "owner";
 
   const supabase = await createClient();
-  const [{ data: company }, { data: members }, { data: invites }] = await Promise.all([
+  const [{ data: company }, { data: members }, { data: invites }, { data: prefs }] = await Promise.all([
     supabase.from("companies").select("name, currency, timezone").eq("id", session.companyId).single(),
     supabase.from("memberships").select("user_id, role, created_at").eq("company_id", session.companyId).order("created_at", { ascending: true }),
     isOwner
       ? supabase.from("invitations").select("id, email, role, expires_at").eq("company_id", session.companyId).is("accepted_at", null).order("created_at", { ascending: true })
       : Promise.resolve({ data: [] as { id: string; email: string; role: string; expires_at: string }[] }),
+    supabase.from("notification_prefs").select("alerts_in_app, weekly_briefing_email").eq("company_id", session.companyId).eq("user_id", session.userId).maybeSingle(),
   ]);
 
   const ids = (members ?? []).map((m) => m.user_id);
@@ -99,6 +100,13 @@ export default async function SettingsPage() {
               </ul>
             </div>
           )}
+        </CardBody>
+      </Card>
+
+      <Card>
+        <CardHeader title="Notifications" description="Only for you. Other team members choose their own." />
+        <CardBody>
+          <NotificationPrefsForm alertsInApp={prefs?.alerts_in_app ?? true} weeklyEmail={prefs?.weekly_briefing_email ?? false} />
         </CardBody>
       </Card>
 

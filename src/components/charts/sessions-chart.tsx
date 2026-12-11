@@ -2,7 +2,7 @@
 
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { formatNumber, formatNumberCompact } from "@/lib/metrics";
-import type { SeriesPoint } from "@/lib/mock-data";
+import type { SeriesPoint } from "@/lib/data/types";
 
 export function SessionsChart({ data }: { data: SeriesPoint[] }) {
   const total = data.reduce((s, d) => s + d.sessions, 0);

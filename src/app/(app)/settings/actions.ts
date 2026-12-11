@@ -86,3 +86,15 @@ export async function removeMember(_prev: TeamState, formData: FormData): Promis
   revalidatePath("/settings");
   return { ok: true };
 }
+
+export async function saveNotificationPrefs(_prev: TeamState, formData: FormData): Promise<TeamState> {
+  const session = await requireSession();
+  const supabase = await createClient();
+  const { error } = await supabase.from("notification_prefs").upsert(
+    { company_id: session.companyId, user_id: session.userId, alerts_in_app: formData.get("alerts_in_app") === "on", weekly_briefing_email: formData.get("weekly_briefing_email") === "on" },
+    { onConflict: "company_id,user_id" },
+  );
+  if (error) return { error: "We could not save your preferences. Please try again." };
+  revalidatePath("/", "layout");
+  return { ok: true, message: "Preferences saved." };
+}

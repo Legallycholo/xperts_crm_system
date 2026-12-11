@@ -19,19 +19,12 @@ import {
   pctChange,
   roas,
 } from "@/lib/metrics";
-import {
-  accountSummary,
-  analyticsSummary,
-  campaignSummaries,
-  conversionFunnel,
-  dailySeries,
-  deviceSplit,
-  landingPages,
-  locationSplit,
-  parseRange,
-  sourceBreakdown,
-  type SplitRow,
-} from "@/lib/mock-data";
+import { accountSummary, analyticsSummary, campaignSummaries, conversionFunnel, dailySeries, dataThrough, deviceSplit, landingPages, locationSplit, sourceBreakdown } from "@/lib/data/compute";
+import { getDataset } from "@/lib/data/load";
+import { parseRange, type RangeKey } from "@/lib/data/ranges";
+import type { Dataset, SplitRow } from "@/lib/data/types";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ButtonLink } from "@/components/ui/button";
 
 export const metadata: Metadata = { title: "Marketing" };
 
@@ -41,6 +34,7 @@ export default async function MarketingPage({ searchParams }: Props) {
   const sp = await searchParams;
   const range = parseRange(sp.range);
   const view = sp.view === "analytics" ? "analytics" : "ads";
+  const ds = await getDataset();
   const tabs = [
     { href: `/marketing?range=${range}&view=ads`, label: "Google Ads", active: view === "ads" },
     { href: `/marketing?range=${range}&view=analytics`, label: "Google Analytics", active: view === "analytics" },
@@ -49,15 +43,22 @@ export default async function MarketingPage({ searchParams }: Props) {
   return (
     <>
       <PageHeader title="Marketing" description="Where clicks come from, what they cost and what they return." actions={<LinkSegmented items={tabs} label="Data source" />} />
-      <SampleBanner />
-      {view === "ads" ? <AdsView range={range} /> : <AnalyticsView range={range} />}
+      {ds.isSample && <SampleBanner dataThrough={dataThrough(ds)} />}
+      {view === "ads" ? <AdsView ds={ds} range={range} /> : <AnalyticsView ds={ds} range={range} />}
     </>
   );
 }
 
-function AdsView({ range }: { range: ReturnType<typeof parseRange> }) {
-  const { current: c, previous: p } = accountSummary(range);
-  const campaigns = campaignSummaries(range)
+const CONNECT = (
+  <ButtonLink href="/integrations" size="sm">
+    Connect or import data
+  </ButtonLink>
+);
+
+function AdsView({ ds, range }: { ds: Dataset; range: RangeKey }) {
+  if (!ds.hasAds) return <EmptyState title="No Google Ads data yet" action={CONNECT}>Connect Google Ads, or import a campaign report (CSV) on the Integrations page, to see clicks, spend and where they come from.</EmptyState>;
+  const { current: c, previous: p } = accountSummary(ds, range);
+  const campaigns = campaignSummaries(ds, range)
     .map(({ campaign, current }) => ({ campaign, ...current, ctr: ctr(current.clicks, current.impressions), cpc: cpc(current.spend, current.clicks), roas: roas(current.revenue, current.spend) }))
     .sort((a, b) => b.clicks - a.clicks);
 
@@ -90,7 +91,7 @@ function AdsView({ range }: { range: ReturnType<typeof parseRange> }) {
         <Card>
           <CardHeader title="Clicks by device" />
           <CardBody>
-            <BarList label="Clicks by device" items={deviceSplit(range).map((r) => ({ label: r.label, value: r.clicks, display: formatNumber(r.clicks) }))} />
+            <BarList label="Clicks by device" items={deviceSplit(ds, range).map((r) => ({ label: r.label, value: r.clicks, display: formatNumber(r.clicks) }))} />
           </CardBody>
         </Card>
       </div>
@@ -119,13 +120,13 @@ function AdsView({ range }: { range: ReturnType<typeof parseRange> }) {
         <Card>
           <CardHeader title="Locations" description="Top regions by clicks." />
           <div className="mt-3 pb-1">
-            <DataTable caption="Google Ads by location" rows={locationSplit(range)} rowKey={(r) => r.label} columns={splitColumns("Location")} />
+            <DataTable caption="Google Ads by location" rows={locationSplit(ds, range)} rowKey={(r) => r.label} columns={splitColumns("Location")} />
           </div>
         </Card>
         <Card>
           <CardHeader title="Devices" />
           <div className="mt-3 pb-1">
-            <DataTable caption="Google Ads by device" rows={deviceSplit(range)} rowKey={(r) => r.label} columns={splitColumns("Device")} />
+            <DataTable caption="Google Ads by device" rows={deviceSplit(ds, range)} rowKey={(r) => r.label} columns={splitColumns("Device")} />
           </div>
         </Card>
       </div>
@@ -133,22 +134,23 @@ function AdsView({ range }: { range: ReturnType<typeof parseRange> }) {
   );
 }
 
-function AnalyticsView({ range }: { range: ReturnType<typeof parseRange> }) {
-  const { current: a, previous: p } = analyticsSummary(range);
-  const funnel = conversionFunnel(range);
+function AnalyticsView({ ds, range }: { ds: Dataset; range: RangeKey }) {
+  if (!ds.hasAnalytics) return <EmptyState title="No Google Analytics data yet" action={CONNECT}>Connect Google Analytics 4, or import a traffic report (CSV) on the Integrations page, to see sessions, sources and landing pages.</EmptyState>;
+  const { current: a, previous: p } = analyticsSummary(ds, range);
+  const funnel = conversionFunnel(ds, range);
   return (
     <>
       <section aria-label="Google Analytics key numbers" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <KpiCard label="Sessions" value={formatNumber(a.sessions)} delta={pctChange(a.sessions, p?.sessions)} />
         <KpiCard label="Users" value={formatNumber(a.users)} delta={pctChange(a.users, p?.users)} />
         <KpiCard label="Conversions" value={formatNumber(a.conversions)} delta={pctChange(a.conversions, p?.conversions)} />
-        <KpiCard label="Conversion rate" value={formatPercent(a.conversions / a.sessions, 2)} delta={p ? pctChange(a.conversions / a.sessions, p.conversions / p.sessions) : null} />
+        <KpiCard label="Conversion rate" value={formatPercent(a.sessions === 0 ? 0 : a.conversions / a.sessions, 2)} delta={p && p.sessions > 0 && a.sessions > 0 ? pctChange(a.conversions / a.sessions, p.conversions / p.sessions) : null} />
       </section>
 
       <Card>
         <CardHeader title="Sessions" />
         <CardBody>
-          <SessionsChart data={dailySeries(range)} />
+          <SessionsChart data={dailySeries(ds, range)} />
         </CardBody>
       </Card>
 
@@ -158,7 +160,7 @@ function AnalyticsView({ range }: { range: ReturnType<typeof parseRange> }) {
           <div className="mt-3 pb-1">
             <DataTable
               caption="Traffic sources"
-              rows={sourceBreakdown(range)}
+              rows={sourceBreakdown(ds, range)}
               rowKey={(r) => r.label}
               columns={[
                 { header: "Source / medium", primary: true, cell: (r) => r.label },
@@ -174,7 +176,7 @@ function AnalyticsView({ range }: { range: ReturnType<typeof parseRange> }) {
           <div className="mt-3 pb-1">
             <DataTable
               caption="Landing pages"
-              rows={landingPages(range)}
+              rows={landingPages(ds, range)}
               rowKey={(r) => r.label}
               columns={[
                 { header: "Page", primary: true, cell: (r) => r.label },
@@ -189,7 +191,7 @@ function AnalyticsView({ range }: { range: ReturnType<typeof parseRange> }) {
       <Card>
         <CardHeader title="Conversion funnel" description="How many sessions make it to each step." />
         <CardBody>
-          <BarList label="Conversion funnel" items={funnel.map((s) => ({ label: s.label, value: s.value, display: formatNumber(s.value), sub: formatPercent(s.value / funnel[0].value, 1) }))} />
+          <BarList label="Conversion funnel" items={funnel.map((s) => ({ label: s.label, value: s.value, display: formatNumber(s.value), sub: formatPercent(funnel[0].value === 0 ? 0 : s.value / funnel[0].value, 1) }))} />
         </CardBody>
       </Card>
     </>

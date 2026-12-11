@@ -1,14 +1,13 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import { Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAi } from "@/components/ai/ai-provider";
-import { DATA_THROUGH } from "@/lib/mock-data";
 import { DateRange } from "./date-range";
 import { Logo } from "./logo";
 
-export function Topbar() {
+export function Topbar({ status, bell }: { status: ReactNode; bell?: ReactNode }) {
   const { openPanel } = useAi();
   return (
     <header className="sticky top-0 z-10 border-b border-line bg-white/95 backdrop-blur">
@@ -16,8 +15,9 @@ export function Topbar() {
         <div className="lg:hidden">
           <Logo />
         </div>
-        <p className="hidden text-sm text-ink-600 lg:block">Sample data through {DATA_THROUGH}</p>
-        <div className="flex items-center gap-3">
+        <p className="hidden min-h-5 text-sm text-ink-600 lg:block">{status}</p>
+        <div className="flex items-center gap-2 md:gap-3">
+          {bell}
           <Suspense fallback={<div className="h-10 w-48" />}>
             <DateRange />
           </Suspense>

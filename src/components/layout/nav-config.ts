@@ -1,4 +1,4 @@
-import { Bot, LayoutDashboard, Megaphone, Plug, Settings, Users, Wallet, type LucideIcon } from "lucide-react";
+import { Bot, GitBranch, LayoutDashboard, Megaphone, Plug, Settings, Users, Wallet, type LucideIcon } from "lucide-react";
 
 export type NavItem = { href: string; label: string; icon: LucideIcon };
 
@@ -8,6 +8,7 @@ export const NAV: NavItem[] = [
   { href: "/money", label: "Money", icon: Wallet },
   { href: "/customers", label: "Customers", icon: Users },
   { href: "/agents", label: "AI Agents", icon: Bot },
+  { href: "/flows", label: "Flows", icon: GitBranch },
   { href: "/integrations", label: "Integrations", icon: Plug },
   { href: "/settings", label: "Settings", icon: Settings },
 ];

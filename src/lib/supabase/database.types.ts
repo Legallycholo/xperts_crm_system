@@ -1,5 +1,19 @@
-// Generated from the live Supabase schema (public). Regenerate after every migration.
+// Mirrors the live Supabase schema (public). Tables from Phase 2 on use the compact Tbl helper;
+// keep this in step with supabase/migrations whenever a table changes.
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
+
+
+/** Row type plus the column names that are optional on insert (they have defaults). */
+type Tbl<R, Opt extends keyof R = never> = {
+  Row: R;
+  ComputedFields: never;
+  Insert: { [K in Exclude<keyof R, Opt>]: R[K] } & { [K in Opt]?: R[K] };
+  Update: Partial<R>;
+  Relationships: [];
+};
+type Id = string;
+type Ts = string;
+type Day = string;
 
 export type Database = {
   __InternalSupabase: {
@@ -7,6 +21,28 @@ export type Database = {
   };
   public: {
     Tables: {
+      ad_campaigns: Tbl<{ id: Id; company_id: Id; external_id: string; name: string; campaign_type: string; status: string; created_at: Ts }, "id" | "campaign_type" | "status" | "created_at">;
+      ad_daily_stats: Tbl<{ company_id: Id; campaign_id: Id; stat_date: Day; impressions: number; clicks: number; spend: number; conversions: number; conversion_value: number }, "impressions" | "clicks" | "spend" | "conversions" | "conversion_value">;
+      ad_dimension_daily: Tbl<{ company_id: Id; stat_date: Day; dimension: string; value: string; spend: number; clicks: number; conversions: number }, "spend" | "clicks" | "conversions">;
+      analytics_daily: Tbl<{ company_id: Id; stat_date: Day; sessions: number; users: number; engaged_sessions: number; conversions: number }, "sessions" | "users" | "engaged_sessions" | "conversions">;
+      analytics_source_daily: Tbl<{ company_id: Id; stat_date: Day; source_medium: string; sessions: number; conversions: number }, "sessions" | "conversions">;
+      analytics_page_daily: Tbl<{ company_id: Id; stat_date: Day; landing_page: string; sessions: number; conversions: number }, "sessions" | "conversions">;
+      budgets: Tbl<{ id: Id; company_id: Id; campaign_id: Id | null; label: string; period_month: Day; amount: number; updated_at: Ts }, "id" | "campaign_id" | "updated_at">;
+      expenses: Tbl<{ id: Id; company_id: Id; spent_on: Day; category: string; vendor: string; amount: number; note: string | null; created_by: Id | null; created_at: Ts }, "id" | "vendor" | "note" | "created_by" | "created_at">;
+      revenue_entries: Tbl<{ id: Id; company_id: Id; earned_on: Day; source: string; amount: number; note: string | null; created_by: Id | null; created_at: Ts }, "id" | "source" | "note" | "created_by" | "created_at">;
+      integrations: Tbl<{ id: Id; company_id: Id; provider: string; status: string; external_account_id: string | null; external_account_name: string | null; last_sync_at: Ts | null; last_error: string | null; created_at: Ts }, "id" | "status" | "external_account_id" | "external_account_name" | "last_sync_at" | "last_error" | "created_at">;
+      integration_secrets: Tbl<{ integration_id: Id; secret_enc: string; updated_at: Ts }, "updated_at">;
+      sync_runs: Tbl<{ id: Id; company_id: Id; provider: string; started_at: Ts; finished_at: Ts | null; status: string; rows_written: number; error: string | null }, "id" | "started_at" | "finished_at" | "status" | "rows_written" | "error">;
+      agent_runs: Tbl<{ id: Id; company_id: Id; agent: string; status: string; triggered_by: Id | null; range_key: string | null; data_through: Day | null; model: string | null; input_summary: Json; output: Json; error: string | null; created_at: Ts }, "id" | "status" | "triggered_by" | "range_key" | "data_through" | "model" | "input_summary" | "output" | "error" | "created_at">;
+      recommendations: Tbl<{ id: Id; company_id: Id; run_id: Id | null; agent: string; kind: string; subject: string; body: string; figures: Json; status: string; decided_by: Id | null; decided_at: Ts | null; created_at: Ts }, "id" | "run_id" | "figures" | "status" | "decided_by" | "decided_at" | "created_at">;
+      alerts: Tbl<{ id: Id; company_id: Id; dedupe_key: string; severity: string; title: string; body: string; metric: string | null; data_date: Day | null; dismissed_at: Ts | null; dismissed_by: Id | null; created_at: Ts }, "id" | "metric" | "data_date" | "dismissed_at" | "dismissed_by" | "created_at">;
+      contacts: Tbl<{ id: Id; company_id: Id; source: string; stage: string; lifetime_value: number; last_activity_at: Ts | null; created_by: Id | null; created_at: Ts }, "id" | "source" | "stage" | "lifetime_value" | "last_activity_at" | "created_by" | "created_at">;
+      contact_pii: Tbl<{ contact_id: Id; company_id: Id; full_name: string; email: string | null; phone: string | null }, "email" | "phone">;
+      contact_events: Tbl<{ id: Id; company_id: Id; contact_id: Id; event_type: string; occurred_at: Ts; value: number; note: string | null }, "id" | "occurred_at" | "value" | "note">;
+      segments: Tbl<{ id: Id; company_id: Id; name: string; description: string; rules: Json; ai_suggested: boolean; created_by: Id | null; created_at: Ts }, "id" | "description" | "ai_suggested" | "created_by" | "created_at">;
+      deals: Tbl<{ id: Id; company_id: Id; contact_id: Id | null; title: string; stage: string; amount: number; owner_id: Id | null; created_at: Ts; closed_at: Ts | null }, "id" | "contact_id" | "stage" | "amount" | "owner_id" | "created_at" | "closed_at">;
+      flows: Tbl<{ id: Id; company_id: Id; name: string; segment_id: Id | null; steps: Json; status: string; created_by: Id | null; created_at: Ts }, "id" | "segment_id" | "steps" | "status" | "created_by" | "created_at">;
+      notification_prefs: Tbl<{ company_id: Id; user_id: Id; alerts_in_app: boolean; weekly_briefing_email: boolean }, "alerts_in_app" | "weekly_briefing_email">;
       audit_log: {
         Row: { action: string; actor_id: string | null; company_id: string; created_at: string; details: NonNullable<Json>; entity: string; entity_id: string | null; id: number };
         ComputedFields: never;

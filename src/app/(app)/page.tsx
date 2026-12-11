@@ -20,7 +20,9 @@ import {
   pctChange,
   roas,
 } from "@/lib/metrics";
-import { MONTH, RANGES, accountSummary, campaignSummaries, dailySeries, monthBudgets, parseRange } from "@/lib/mock-data";
+import { accountSummary, campaignSummaries, dailySeries, dataThrough, monthBudgets, monthInfo } from "@/lib/data/compute";
+import { getDataset } from "@/lib/data/load";
+import { RANGES, parseRange } from "@/lib/data/ranges";
 import { recommendations } from "@/lib/recommendations";
 
 export const metadata: Metadata = { title: "Home" };
@@ -28,28 +30,30 @@ export const metadata: Metadata = { title: "Home" };
 export default async function HomePage({ searchParams }: { searchParams: Promise<{ range?: string }> }) {
   const range = parseRange((await searchParams).range);
   const rangeLabel = RANGES.find((r) => r.key === range)!.longLabel;
-  const { current: c, previous: p } = accountSummary(range);
+  const ds = await getDataset();
+  const { current: c, previous: p } = accountSummary(ds, range);
+  const MONTH = monthInfo(ds);
 
   const profit = grossProfitAfterSpend(c.revenue, c.spend);
   const prevProfit = p ? grossProfitAfterSpend(p.revenue, p.spend) : null;
 
-  const recs = recommendations(range);
+  const recs = recommendations(ds, range);
   const shown = [...recs.filter((r) => r.action === "increase").slice(0, 3), ...recs.filter((r) => r.action === "reduce").slice(-3)];
 
-  const budgets = monthBudgets();
+  const budgets = monthBudgets(ds);
   const totalBudget = budgets.reduce((s, b) => s + b.budget, 0);
   const totalSpent = budgets.reduce((s, b) => s + b.spent, 0);
   const overPace = budgets.filter((b) => b.projected > b.budget);
   const losing = recs.filter((r) => r.roas < 1);
 
-  const rows = campaignSummaries(range)
+  const rows = campaignSummaries(ds, range)
     .map(({ campaign, current }) => ({ campaign, ...current, roas: roas(current.revenue, current.spend), cpa: cpa(current.spend, current.conversions) }))
     .sort((a, b) => b.roas - a.roas);
 
   return (
     <>
       <PageHeader title="Home" description={`Where the money is going and what it is returning. ${rangeLabel}.`} />
-      <SampleBanner />
+      {ds.isSample && <SampleBanner dataThrough={dataThrough(ds)} />}
 
       <section aria-label="Key numbers" className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <KpiCard label="Ad spend" value={formatCurrency(c.spend)} delta={pctChange(c.spend, p?.spend)} lowerIsBetter />
@@ -63,7 +67,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
       <div className="grid gap-6 xl:grid-cols-3">
         <Card className="xl:col-span-2">
-          <CardHeader title="Where to spend" description="Campaigns ranked by return on ad spend against the account average." action={<Badge tone="warn">Sample rules</Badge>} />
+          <CardHeader title="Where to spend" description="Campaigns ranked by return on ad spend against the account average." action={<Badge tone="brand">Rule-based</Badge>} />
           <CardBody>
             <ul className="divide-y divide-line">
               {shown.map((r) => (
@@ -80,7 +84,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             </ul>
             <div className="mt-4">
               <ButtonLink href="/agents" variant="secondary" size="sm">
-                See how the Budget Advisor will work
+                Open AI agents
               </ButtonLink>
             </div>
           </CardBody>
@@ -95,7 +99,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
                 <p className="tabular text-sm text-ink-600">of {formatCurrency(totalBudget)}</p>
               </div>
               <div className="mt-2">
-                <Progress value={(totalSpent / totalBudget) * 100} label="Budget used this month" />
+                <Progress value={totalBudget === 0 ? 0 : (totalSpent / totalBudget) * 100} label="Budget used this month" />
               </div>
             </div>
             <div className="space-y-2" aria-label="Alerts">
@@ -104,7 +108,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
                 <p className="flex items-start gap-2 text-sm text-ink-900">
                   <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warn" aria-hidden="true" />
                   <span>
-                    <strong>{overPace.length}</strong> {overPace.length === 1 ? "campaign is" : "campaigns are"} on pace to exceed budget: {overPace.map((b) => b.campaign.name).join(", ")}.
+                    <strong>{overPace.length}</strong> {overPace.length === 1 ? "campaign is" : "campaigns are"} on pace to exceed budget: {overPace.map((b) => b.label).join(", ")}.
                   </span>
                 </p>
               )}
@@ -127,7 +131,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       <Card>
         <CardHeader title="Spend vs revenue" description={rangeLabel} />
         <CardBody>
-          <SpendRevenueChart data={dailySeries(range)} />
+          <SpendRevenueChart data={dailySeries(ds, range)} />
         </CardBody>
       </Card>
 

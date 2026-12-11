@@ -1,5 +1,7 @@
-import { campaignSummaries, type Campaign, type RangeKey } from "./mock-data";
 import { cpa, formatCurrencyCents, formatMultiple, roas, sumTotals } from "./metrics";
+import { campaignSummaries } from "./data/compute";
+import type { RangeKey } from "./data/ranges";
+import type { Campaign, Dataset } from "./data/types";
 
 export type Action = "increase" | "hold" | "reduce";
 
@@ -12,9 +14,9 @@ export type Recommendation = {
   reason: string;
 };
 
-/** Rule-based sample logic. Real AI agents replace this in Phase 3. */
-export function recommendations(range: RangeKey): Recommendation[] {
-  const summaries = campaignSummaries(range);
+/** Rule-based ranking: a campaign far above the account's return on ad spend gets more budget, far below gets less. */
+export function recommendations(ds: Dataset, range: RangeKey): Recommendation[] {
+  const summaries = campaignSummaries(ds, range).filter((s) => s.current.spend > 0);
   const total = sumTotals(summaries.map((s) => s.current));
   const accountRoas = roas(total.revenue, total.spend);
   const accountCpa = cpa(total.spend, total.conversions);

@@ -2,7 +2,8 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "./database.types";
 
-const PUBLIC_PREFIXES = ["/login", "/auth"];
+// /api/cron/* authenticates itself with a shared secret instead of a user session.
+const PUBLIC_PREFIXES = ["/login", "/auth", "/api/cron"];
 
 /**
  * Refreshes the session cookie and does an optimistic redirect for signed-out visitors.

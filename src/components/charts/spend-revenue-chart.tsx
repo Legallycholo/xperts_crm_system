@@ -2,7 +2,7 @@
 
 import { Area, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { formatCurrency, formatCurrencyCompact } from "@/lib/metrics";
-import type { SeriesPoint } from "@/lib/mock-data";
+import type { SeriesPoint } from "@/lib/data/types";
 
 export function SpendRevenueChart({ data }: { data: SeriesPoint[] }) {
   const totalSpend = data.reduce((s, d) => s + d.spend, 0);
