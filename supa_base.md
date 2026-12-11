@@ -1,6 +1,6 @@
 # supa_base.md: Plan for fully working sign-up, login and accept / reject
 
-Status: PLAN ONLY. Nothing in this file has been applied to the app, the database or Supabase. The code blocks are the code Claude intends to write once you approve. Written 2026-12-11.
+Status (2026-12-11): **all AI steps are implemented and tested.** What is left is the manual steps (section 5) and CAPTCHA wiring (D2), which needs your site key. See "Implementation status" at the end of this file. The code blocks in sections 6 and 7 are the original plan; where the real code differs, the status section says how.
 
 Live app: `https://xpertscrmsystem.vercel.app`
 Supabase project ref: `iosojcoyozrcqxqypttc`
@@ -646,3 +646,46 @@ Sign up form validation, sign in, resend confirmation, forgot and reset password
 4. A person with a join code can ask to join, and an Owner can approve (choosing the role) or reject.
 5. Viewers and Marketers cannot approve or reject anything, verified at the database level.
 6. Security and performance advisors show only expected notices, and all throwaway test data is deleted.
+
+## 12. Implementation status (2026-12-11)
+
+### Done by Claude (live database and code)
+
+| Step | Result |
+|------|--------|
+| A4 Resend confirmation + clearer failed-link message | Done. `/login` shows a resend form on demand and when a link failed or expired. |
+| A5 Forgot and reset password | Done. `/login/forgot`, `/auth/update-password`. Reset link emails need M1 and M6. |
+| B1 Invitation accept/decline (migration `20261213000100_invitation_responses.sql`) | Applied. Auto-accept removed. Status `pending / accepted / declined / revoked`. |
+| B2 Invitee screen | Done. `/onboarding` lists invitations with Accept and Decline. |
+| B3 Owner sees outcomes | Done. Settings shows "Waiting for an answer" and "Recent answers". |
+| B4 Database tests | 38 checks passed (invitation and access-request rules, RLS, rate limit, anon blocked), all in a rolled-back transaction. |
+| B6 Invitation email code | Done, switched off until `EMAIL_API_KEY` and `EMAIL_FROM` are set (Resend). Without them the Owner is told to ask the person to sign up. |
+| C1 Access requests (migration `20261213000200_access_requests.sql`) | Applied. |
+| C2, C3 Join with a code, "Waiting for approval", Withdraw | Done on `/onboarding`. |
+| C4 Owner approves (with role) or rejects | Done in Settings, "Access requests" card, with join-code on/off and "Make a new code". |
+| C5 Bell counts waiting requests for Owners | Done. |
+| C6 Browser tests | 38 checks passed on desktop and phone width with throwaway users: sign-in, decline, re-invite, accept, wrong code, valid code, approve as viewer, reject, turn off, new code. No console errors, no horizontal overflow, accessibility scan clean on every new screen. All test data deleted afterwards. |
+| D3 Advisors | Security: only intended notices (see below). Performance: INFO only. |
+
+### Where the real code differs from the plan above
+
+- **Join code lives in its own table** `company_join_settings` (owner-only read) instead of a column on `companies`. Every company member can read `companies`, so a column there would have shown the code to Viewers.
+- **Public functions are `SECURITY INVOKER` wrappers** around `SECURITY DEFINER` functions in the unexposed `private` schema. The advisor therefore does not flag any exposed definer function.
+- **Revoking an invitation** is an update to `status = 'revoked'` (an Owner-only policy), so history is kept.
+- **One company per person (D7)**: a person who already belongs to a company cannot accept a second invitation or send a request. Declining is always allowed.
+- **Rows stay on screen after an answer.** After a decline, approve or reject the row shows the confirmation and its buttons go away. It is gone on the next visit.
+- Join codes are 12 characters.
+
+### Still yours or pending
+
+1. M1 to M10 in section 5 (Site URL, SMTP, real inbox test, protection settings). The security advisor still reports **leaked password protection is off**; that is M9.
+2. Invitation emails: set `EMAIL_API_KEY` and `EMAIL_FROM` in Vercel (server only) once M3 to M5 are done.
+3. D2 CAPTCHA: needs the public site key from M9. Not wired yet.
+4. Set `NEXT_PUBLIC_APP_URL` in Vercel to `https://xpertscrmsystem.vercel.app` if you want it to be explicit.
+5. Reset-password and confirmation emails were not exercised (they need your real inbox, M7 and M10).
+
+### Accepted advisor notices
+
+- `private.access_attempts`: RLS on, no policy (intended: nobody but the database functions touches it).
+- `public.integration_secrets`: RLS on, no policy (intended deny-all, from Phase 2).
+- Unused-index notices are expected on a database with no real traffic yet.

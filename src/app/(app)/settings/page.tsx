@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { InviteForm, NotificationPrefsForm, RemoveMemberButton, RevokeInvitationButton, RoleForm } from "@/components/settings/team-controls";
+import { AccessRequestRow, InviteForm, JoinCodePanel, NotificationPrefsForm, RemoveMemberButton, RevokeInvitationButton, RoleForm } from "@/components/settings/team-controls";
 import { RoleReference } from "@/components/settings/role-reference";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -11,6 +11,7 @@ import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Settings" };
 
+const INVITE_STATUS: Record<string, string> = { accepted: "Accepted", declined: "Declined", revoked: "Cancelled" };
 const roleLabel = (role: string) => ROLES.find((r) => r.role === role)?.label ?? role;
 
 export default async function SettingsPage() {
@@ -20,14 +21,20 @@ export default async function SettingsPage() {
   const isOwner = session.role === "owner";
 
   const supabase = await createClient();
-  const [{ data: company }, { data: members }, { data: invites }, { data: prefs }] = await Promise.all([
+  const [{ data: company }, { data: members }, { data: invites }, { data: prefs }, { data: requests }, { data: joinSettings }] = await Promise.all([
     supabase.from("companies").select("name, currency, timezone").eq("id", session.companyId).single(),
     supabase.from("memberships").select("user_id, role, created_at").eq("company_id", session.companyId).order("created_at", { ascending: true }),
     isOwner
-      ? supabase.from("invitations").select("id, email, role, expires_at").eq("company_id", session.companyId).is("accepted_at", null).order("created_at", { ascending: true })
-      : Promise.resolve({ data: [] as { id: string; email: string; role: string; expires_at: string }[] }),
+      ? supabase.from("invitations").select("id, email, role, expires_at, status, responded_at").eq("company_id", session.companyId).order("created_at", { ascending: false }).limit(30)
+      : Promise.resolve({ data: [] as { id: string; email: string; role: string; expires_at: string; status: string; responded_at: string | null }[] }),
     supabase.from("notification_prefs").select("alerts_in_app, weekly_briefing_email").eq("company_id", session.companyId).eq("user_id", session.userId).maybeSingle(),
+    isOwner
+      ? supabase.from("access_requests").select("id, email, full_name, message, created_at").eq("company_id", session.companyId).eq("status", "pending").order("created_at", { ascending: true })
+      : Promise.resolve({ data: [] as { id: string; email: string; full_name: string | null; message: string | null; created_at: string }[] }),
+    isOwner ? supabase.from("company_join_settings").select("join_code, accepts_requests").eq("company_id", session.companyId).maybeSingle() : Promise.resolve({ data: null }),
   ]);
+  const pendingInvites = (invites ?? []).filter((i) => i.status === "pending");
+  const answeredInvites = (invites ?? []).filter((i) => i.status !== "pending").slice(0, 8);
 
   const ids = (members ?? []).map((m) => m.user_id);
   const { data: profiles } = ids.length ? await supabase.from("profiles").select("id, full_name, email").in("id", ids) : { data: [] };
@@ -82,11 +89,11 @@ export default async function SettingsPage() {
             })}
           </ul>
 
-          {isOwner && (invites ?? []).length > 0 && (
+          {isOwner && pendingInvites.length > 0 && (
             <div>
-              <h3 className="text-sm font-semibold text-ink-900">Pending invitations</h3>
+              <h3 className="text-sm font-semibold text-ink-900">Waiting for an answer</h3>
               <ul className="mt-2 divide-y divide-line" aria-label="Pending invitations">
-                {(invites ?? []).map((i) => (
+                {pendingInvites.map((i) => (
                   <li key={i.id} className="flex items-center justify-between gap-2 py-2">
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium">{i.email}</p>
@@ -100,8 +107,40 @@ export default async function SettingsPage() {
               </ul>
             </div>
           )}
+
+          {isOwner && answeredInvites.length > 0 && (
+            <div>
+              <h3 className="text-sm font-semibold text-ink-900">Recent answers</h3>
+              <ul className="mt-2 divide-y divide-line" aria-label="Answered invitations">
+                {answeredInvites.map((i) => (
+                  <li key={i.id} className="flex items-center justify-between gap-2 py-2">
+                    <p className="min-w-0 truncate text-sm">{i.email}</p>
+                    <Badge tone={i.status === "accepted" ? "brand" : "neutral"}>{INVITE_STATUS[i.status] ?? i.status}</Badge>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </CardBody>
       </Card>
+
+      {isOwner && (
+        <Card>
+          <CardHeader title="Access requests" description="People who asked to join with your join code. Nobody gets in until you approve them." />
+          <CardBody className="space-y-5">
+            {joinSettings && <JoinCodePanel code={joinSettings.join_code} enabled={joinSettings.accepts_requests} />}
+            {(requests ?? []).length > 0 ? (
+              <ul className="divide-y divide-line" aria-label="Pending access requests">
+                {(requests ?? []).map((r) => (
+                  <AccessRequestRow key={r.id} id={r.id} name={r.full_name || r.email} email={r.email} message={r.message} />
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-ink-600">No requests waiting.</p>
+            )}
+          </CardBody>
+        </Card>
+      )}
 
       <Card>
         <CardHeader title="Notifications" description="Only for you. Other team members choose their own." />

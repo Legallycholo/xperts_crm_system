@@ -1,0 +1,22 @@
+import "server-only";
+
+/** True when an email provider is configured. Email is optional: every feature still works without it. */
+export const emailConfigured = () => Boolean(process.env.EMAIL_API_KEY && process.env.EMAIL_FROM);
+
+/** Sends one plain-text email through Resend. Returns false (never throws) if email is off or the send fails. */
+export async function sendEmail(to: string, subject: string, text: string): Promise<boolean> {
+  const key = process.env.EMAIL_API_KEY;
+  const from = process.env.EMAIL_FROM;
+  if (!key || !from) return false;
+  try {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from, to, subject, text }),
+      signal: AbortSignal.timeout(8000),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}

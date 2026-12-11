@@ -47,7 +47,9 @@ Team flow: an Owner invites an email address with a role in Settings. If that pe
 
 ## Environment variables
 
-See `.env.example`. Only the two Supabase values are required. Server-only keys (`SUPABASE_SECRET_KEY`, `INTEGRATION_ENCRYPTION_KEY`, `CRON_SECRET`, Google and Anthropic keys) must be set in your hosting provider and never in a `NEXT_PUBLIC_` variable. `vercel.json` schedules the daily sync at 06:17 UTC; the endpoint requires `CRON_SECRET`.
+See `.env.example`. Only the two Supabase values are required. Server-only keys (`SUPABASE_SECRET_KEY`, `INTEGRATION_ENCRYPTION_KEY`, `CRON_SECRET`, `EMAIL_API_KEY`, Google and Anthropic keys) must be set in your hosting provider and never in a `NEXT_PUBLIC_` variable. `vercel.json` schedules the daily sync at 06:17 UTC; the endpoint requires `CRON_SECRET`.
+
+Sign-up, sign-in, invitations and access requests need a few settings in the Supabase dashboard (Site URL, redirect URLs, an email sender). The step-by-step list is in `supa_base.md`.
 
 ## Google connections (manual setup)
 

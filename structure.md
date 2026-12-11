@@ -202,7 +202,8 @@ Syncs run on a schedule, are idempotent (re-running does not duplicate rows), an
 | Phase 4: contacts (personal details split into a table only Owner and Marketer can read), segments, deals, activity | Done. Viewers get no personal details from the database |
 | Phase 5: flows planner (emails, waits, tasks per segment) | Done as plans only; nothing is sent until an email provider is connected |
 | Phase 5: notification bell, notification preferences, mobile quick add, offline page | Done. The offline page deliberately caches no company data |
-| Invitation and weekly-briefing emails | Not started: needs an email provider |
+| Invitations the person accepts or declines; join-code access requests the Owner approves or rejects; forgot / reset password; resend confirmation | Done and tested against the live project (see `supa_base.md`) |
+| Invitation emails | Code is in place and switches on with `EMAIL_API_KEY` and `EMAIL_FROM` (Resend). Weekly-briefing emails: not started |
 | Accessibility audit with axe, performance budget | See section 12 |
 
 ## 12. Testing and quality

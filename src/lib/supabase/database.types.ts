@@ -14,6 +14,8 @@ type Tbl<R, Opt extends keyof R = never> = {
 type Id = string;
 type Ts = string;
 type Day = string;
+export type InvitationStatus = "pending" | "accepted" | "declined" | "revoked";
+export type AccessRequestStatus = "pending" | "approved" | "rejected" | "withdrawn";
 
 export type Database = {
   __InternalSupabase: {
@@ -42,6 +44,8 @@ export type Database = {
       segments: Tbl<{ id: Id; company_id: Id; name: string; description: string; rules: Json; ai_suggested: boolean; created_by: Id | null; created_at: Ts }, "id" | "description" | "ai_suggested" | "created_by" | "created_at">;
       deals: Tbl<{ id: Id; company_id: Id; contact_id: Id | null; title: string; stage: string; amount: number; owner_id: Id | null; created_at: Ts; closed_at: Ts | null }, "id" | "contact_id" | "stage" | "amount" | "owner_id" | "created_at" | "closed_at">;
       flows: Tbl<{ id: Id; company_id: Id; name: string; segment_id: Id | null; steps: Json; status: string; created_by: Id | null; created_at: Ts }, "id" | "segment_id" | "steps" | "status" | "created_by" | "created_at">;
+      company_join_settings: Tbl<{ company_id: Id; join_code: string; accepts_requests: boolean }, "join_code" | "accepts_requests">;
+      access_requests: Tbl<{ id: Id; company_id: Id; user_id: Id; email: string; full_name: string | null; message: string | null; status: AccessRequestStatus; decided_by: Id | null; decided_at: Ts | null; created_at: Ts }, "id" | "full_name" | "message" | "status" | "decided_by" | "decided_at" | "created_at">;
       notification_prefs: Tbl<{ company_id: Id; user_id: Id; alerts_in_app: boolean; weekly_briefing_email: boolean }, "alerts_in_app" | "weekly_briefing_email">;
       audit_log: {
         Row: { action: string; actor_id: string | null; company_id: string; created_at: string; details: NonNullable<Json>; entity: string; entity_id: string | null; id: number };
@@ -58,10 +62,10 @@ export type Database = {
         Relationships: [];
       };
       invitations: {
-        Row: { accepted_at: string | null; company_id: string; created_at: string; email: string; expires_at: string; id: string; invited_by: string | null; role: Database["public"]["Enums"]["app_role"] };
+        Row: { accepted_at: string | null; company_id: string; created_at: string; email: string; expires_at: string; id: string; invited_by: string | null; responded_at: string | null; role: Database["public"]["Enums"]["app_role"]; status: InvitationStatus };
         ComputedFields: never;
-        Insert: { accepted_at?: string | null; company_id: string; created_at?: string; email: string; expires_at?: string; id?: string; invited_by?: string | null; role: Database["public"]["Enums"]["app_role"] };
-        Update: { accepted_at?: string | null; company_id?: string; created_at?: string; email?: string; expires_at?: string; id?: string; invited_by?: string | null; role?: Database["public"]["Enums"]["app_role"] };
+        Insert: { accepted_at?: string | null; company_id: string; created_at?: string; email: string; expires_at?: string; id?: string; invited_by?: string | null; responded_at?: string | null; role: Database["public"]["Enums"]["app_role"]; status?: InvitationStatus };
+        Update: { accepted_at?: string | null; company_id?: string; created_at?: string; email?: string; expires_at?: string; id?: string; invited_by?: string | null; responded_at?: string | null; role?: Database["public"]["Enums"]["app_role"]; status?: InvitationStatus };
         Relationships: [{ foreignKeyName: "invitations_company_id_fkey"; columns: ["company_id"]; isOneToOne: false; referencedRelation: "companies"; referencedColumns: ["id"] }];
       };
       memberships: {
@@ -80,7 +84,15 @@ export type Database = {
       };
     };
     Views: { [_ in never]: never };
-    Functions: { [_ in never]: never };
+    Functions: {
+      my_pending_invitations: { Args: Record<string, never>; Returns: { id: string; company_name: string; role: Database["public"]["Enums"]["app_role"]; invited_by_name: string | null; expires_at: string }[] };
+      respond_to_invitation: { Args: { p_invitation: string; p_accept: boolean }; Returns: string };
+      request_access: { Args: { p_code: string; p_message?: string }; Returns: string };
+      withdraw_access_request: { Args: Record<string, never>; Returns: undefined };
+      decide_access_request: { Args: { p_request: string; p_approve: boolean; p_role?: Database["public"]["Enums"]["app_role"] }; Returns: string };
+      regenerate_join_code: { Args: { p_company: string }; Returns: string };
+      my_pending_request: { Args: Record<string, never>; Returns: { id: string; company_name: string; created_at: string }[] };
+    };
     Enums: { app_role: "owner" | "marketer" | "viewer" };
     CompositeTypes: { [_ in never]: never };
   };

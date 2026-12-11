@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getSessionState, type AppSession } from "@/lib/auth/session";
 import type { Role } from "@/lib/auth/roles";
+import { sendEmail } from "@/lib/email/send";
+import { siteOrigin } from "@/lib/site-origin";
 import { createClient } from "@/lib/supabase/server";
 
 export type TeamState = { ok?: boolean; error?: string; message?: string };
@@ -42,7 +44,18 @@ export async function inviteMember(_prev: TeamState, formData: FormData): Promis
     return { error: "We could not save the invitation. Please try again." };
   }
   revalidatePath("/settings");
-  return { ok: true, message: `Invitation saved. Ask ${email} to create an account with that email address and they will join as ${role}.` };
+  const link = `${await siteOrigin()}/login`;
+  const sent = await sendEmail(
+    email,
+    `You are invited to ${session.companyName} on Xperts CRM`,
+    `${session.fullName ?? "A teammate"} invited you to join ${session.companyName} as ${role}.\n\nCreate an account (or sign in) with this email address, then accept the invitation:\n${link}\n\nThe invitation expires in 14 days. If you were not expecting it, you can ignore this email or decline it after signing in.`,
+  );
+  return {
+    ok: true,
+    message: sent
+      ? `Invitation sent to ${email}. They join as ${role} after they accept it.`
+      : `Invitation saved. We could not email it, so ask ${email} to open ${link}, sign up or sign in with that address, and accept it.`,
+  };
 }
 
 export async function revokeInvitation(_prev: TeamState, formData: FormData): Promise<TeamState> {
@@ -51,7 +64,7 @@ export async function revokeInvitation(_prev: TeamState, formData: FormData): Pr
   const id = String(formData.get("id") ?? "");
 
   const supabase = await createClient();
-  const { data, error } = await supabase.from("invitations").delete().eq("id", id).eq("company_id", session.companyId).select("id");
+  const { data, error } = await supabase.from("invitations").update({ status: "revoked", responded_at: new Date().toISOString() }).eq("id", id).eq("company_id", session.companyId).eq("status", "pending").select("id");
   if (error || !data?.length) return { error: "We could not cancel that invitation." };
   revalidatePath("/settings");
   return { ok: true };
@@ -97,4 +110,42 @@ export async function saveNotificationPrefs(_prev: TeamState, formData: FormData
   if (error) return { error: "We could not save your preferences. Please try again." };
   revalidatePath("/", "layout");
   return { ok: true, message: "Preferences saved." };
+}
+
+export async function decideAccessRequest(_prev: TeamState, formData: FormData): Promise<TeamState> {
+  const session = await requireSession();
+  if (session.role !== "owner") return NOT_ALLOWED;
+  const id = String(formData.get("id") ?? "");
+  const approve = formData.get("decision") === "approve";
+  const role = parseRole(formData.get("role")) ?? "viewer";
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("decide_access_request", { p_request: id, p_approve: approve, p_role: role });
+  if (error) {
+    if (error.code === "P0001") return { error: "That person already belongs to a company, so they cannot be added." };
+    return { error: "That request was already handled or no longer exists." };
+  }
+  // No revalidate: the row stays with this confirmation and is gone (and the team list updated) on the next visit.
+  return { ok: true, message: approve ? `Approved as ${role}. They can open the app now.` : "Request rejected." };
+}
+
+export async function setJoinRequestsEnabled(_prev: TeamState, formData: FormData): Promise<TeamState> {
+  const session = await requireSession();
+  if (session.role !== "owner") return NOT_ALLOWED;
+  const enabled = formData.get("enabled") === "on";
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("company_join_settings").update({ accepts_requests: enabled }).eq("company_id", session.companyId).select("company_id");
+  if (error || !data?.length) return { error: "We could not save that. Please try again." };
+  revalidatePath("/settings");
+  return { ok: true, message: enabled ? "People with the join code can now ask to join." : "Join requests are off. The code no longer works." };
+}
+
+export async function regenerateJoinCode(): Promise<TeamState> {
+  const session = await requireSession();
+  if (session.role !== "owner") return NOT_ALLOWED;
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("regenerate_join_code", { p_company: session.companyId });
+  if (error) return { error: "We could not create a new code. Please try again." };
+  revalidatePath("/settings");
+  return { ok: true, message: "New code created. The old one no longer works." };
 }

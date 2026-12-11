@@ -1,20 +1,12 @@
 "use server";
 
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { siteOrigin } from "@/lib/site-origin";
 import { createClient } from "@/lib/supabase/server";
 
 export type AuthState = { error?: string; message?: string };
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-async function siteOrigin() {
-  const h = await headers();
-  const origin = h.get("origin");
-  if (origin) return origin;
-  const host = h.get("x-forwarded-host") ?? h.get("host");
-  return `${h.get("x-forwarded-proto") ?? "http"}://${host}`;
-}
 
 export async function signIn(_prev: AuthState, formData: FormData): Promise<AuthState> {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
@@ -50,7 +42,41 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
     return { error: "We could not create that account. Check the details and try again." };
   }
   if (data.session) redirect("/");
-  return { message: "Check your email for a link to confirm your account, then sign in." };
+  return { message: "If this email is new, we sent a link to confirm it. Open it, then sign in. If you already have an account, sign in or use Forgot password." };
+}
+
+export async function resendConfirmation(_prev: AuthState, formData: FormData): Promise<AuthState> {
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  if (!EMAIL.test(email)) return { error: "Enter a valid email address." };
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resend({ type: "signup", email, options: { emailRedirectTo: `${await siteOrigin()}/auth/callback` } });
+  if (error?.code === "over_email_send_rate_limit") return { error: "Too many emails sent just now. Wait a few minutes and try again." };
+  // Same answer whether or not the address exists, so nobody can probe for accounts.
+  return { message: "If that address still needs confirming, a new link is on its way." };
+}
+
+export async function requestPasswordReset(_prev: AuthState, formData: FormData): Promise<AuthState> {
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  if (!EMAIL.test(email)) return { error: "Enter a valid email address." };
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${await siteOrigin()}/auth/callback?next=/auth/update-password` });
+  if (error?.code === "over_email_send_rate_limit") return { error: "Too many emails sent just now. Wait a few minutes and try again." };
+  return { message: "If that address has an account, a reset link is on its way." };
+}
+
+export async function updatePassword(_prev: AuthState, formData: FormData): Promise<AuthState> {
+  const password = String(formData.get("password") ?? "");
+  const confirm = String(formData.get("confirm") ?? "");
+  if (password.length < 8) return { error: "Use a password with at least 8 characters." };
+  if (password !== confirm) return { error: "The two passwords do not match." };
+  const supabase = await createClient();
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) {
+    if (error.code === "same_password") return { error: "Choose a password you have not used before." };
+    if (error.code === "weak_password") return { error: "That password is too easy to guess. Try a longer one." };
+    return { error: "We could not change the password. The link may have expired. Request a new one." };
+  }
+  redirect("/");
 }
 
 export async function signOut() {

@@ -4,7 +4,7 @@ import { useActionState, useState } from "react";
 import { UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
-import { changeRole, inviteMember, removeMember, revokeInvitation, saveNotificationPrefs, type TeamState } from "@/app/(app)/settings/actions";
+import { changeRole, decideAccessRequest, inviteMember, regenerateJoinCode, removeMember, revokeInvitation, saveNotificationPrefs, setJoinRequestsEnabled, type TeamState } from "@/app/(app)/settings/actions";
 import { ROLES, type Role } from "@/lib/auth/roles";
 
 const INITIAL: TeamState = {};
@@ -146,5 +146,77 @@ export function NotificationPrefsForm({ alertsInApp, weeklyEmail }: { alertsInAp
         Save preferences
       </Button>
     </form>
+  );
+}
+
+export function AccessRequestRow({ id, name, email, message }: { id: string; name: string; email: string; message: string | null }) {
+  const [state, action, pending] = useActionState(decideAccessRequest, INITIAL);
+  return (
+    <li className="space-y-3 py-3 first:pt-0 last:pb-0">
+      <div className="min-w-0">
+        <p className="truncate font-medium text-ink-900">{name}</p>
+        <p className="truncate text-sm text-ink-600">{email}</p>
+        {message && <p className="mt-1 text-sm text-ink-900">&ldquo;{message}&rdquo;</p>}
+      </div>
+      {!state.ok && (
+      <form action={action} className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <input type="hidden" name="id" value={id} />
+        <label htmlFor={`req-role-${id}`} className="sr-only">
+          Role for {name}
+        </label>
+        <select id={`req-role-${id}`} name="role" defaultValue="viewer" className={SELECT}>
+          {ROLES.map((r) => (
+            <option key={r.role} value={r.role}>
+              {r.label}
+            </option>
+          ))}
+        </select>
+        <Button type="submit" name="decision" value="approve" loading={pending} size="sm">
+          Approve
+        </Button>
+        <Button type="submit" name="decision" value="reject" variant="secondary" size="sm" disabled={pending}>
+          Reject
+        </Button>
+      </form>
+      )}
+      <div aria-live="polite" className="empty:hidden">
+        <Notice state={state} />
+      </div>
+    </li>
+  );
+}
+
+export function JoinCodePanel({ code, enabled }: { code: string; enabled: boolean }) {
+  const [toggleState, toggleAction, toggling] = useActionState(setJoinRequestsEnabled, INITIAL);
+  const [regenState, regenAction, regenerating] = useActionState(regenerateJoinCode, INITIAL);
+  return (
+    <div className="space-y-3 rounded-lg border border-line p-3">
+      <form action={toggleAction} className="flex flex-wrap items-center justify-between gap-3">
+        <label className="flex items-start gap-3 text-sm">
+          <input type="checkbox" name="enabled" defaultChecked={enabled} className="mt-0.5 size-5 shrink-0 accent-brand-600" />
+          <span>
+            <span className="font-medium text-ink-900">Let people ask to join with a join code</span>
+            <span className="block text-ink-600">Off by default. Every request still needs your approval.</span>
+          </span>
+        </label>
+        <Button type="submit" variant="secondary" size="sm" loading={toggling}>
+          Save
+        </Button>
+      </form>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-ink-600">
+          Join code: <code className="rounded bg-brand-50 px-2 py-1 font-mono text-sm text-ink-900">{code}</code>
+        </p>
+        <form action={regenAction}>
+          <Button type="submit" variant="ghost" size="sm" loading={regenerating}>
+            Make a new code
+          </Button>
+        </form>
+      </div>
+      <div aria-live="polite" className="space-y-2 empty:hidden">
+        <Notice state={toggleState} />
+        <Notice state={regenState} />
+      </div>
+    </div>
   );
 }
