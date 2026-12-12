@@ -41,7 +41,9 @@ Last updated: 2026-12-12 (Facebook.md plan completed)
 Your answers are recorded in `Facebook.md` section 1. Claude's own phase checklist (F1 to F10) is in section 2. Implementation starts only when you say **go**.
 
 - [x] Questions answered (2026-12-12): Meta admin access, company Pressure Washing Xperts (reusable later), lead definition, Stripe included, AI budget later, keep Google sign-in.
-- [ ] You say **go** (suggested first: F1 Google data + F2 Google sign-in).
+- [x] Look, glass design, animations and Claude-simple phone tabs added to the plan as Phase F0 (2026-12-12).
+- [ ] You say **go** (suggested first: Claude builds F0 look and navigation while you do F1 Google data + F2 Google sign-in).
+- [ ] F0: review the phone / tablet / desktop screenshots Claude sends and say what to change (yours).
 
 ### F1 Google data and AI key (yours, accounts)
 - [ ] Google Cloud: project, three APIs, OAuth client "Xperts CRM data" with the redirect URI from `Facebook.md` 3.2.
