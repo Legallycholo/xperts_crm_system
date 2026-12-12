@@ -2,7 +2,7 @@
 
 How this works: items you chose to do later live here. Ask "what was saved for later" and Claude shows this file. When something is finished, its box becomes `[x]` and gets a date.
 
-Last updated: 2026-12-12 (Facebook.md section added)
+Last updated: 2026-12-12 (Facebook.md plan completed)
 
 ## Supabase (dashboard, yours)
 
@@ -36,15 +36,33 @@ Last updated: 2026-12-12 (Facebook.md section added)
 
 - [ ] Company switcher (one company per person today). Only if people need to belong to more than one company.
 
-## Facebook.md plan (Meta video ads, Google connections, month/quarter money, AI) — plan only, nothing built
+## Facebook.md plan (Google + Meta ads, leads, Stripe, month/quarter money, AI) — plan complete, nothing built
 
-Full step list with Claude's own checklist is in `Facebook.md`, section 0.
+Your answers are recorded in `Facebook.md` section 1. Claude's own phase checklist (F1 to F10) is in section 2. Implementation starts only when you say **go**.
 
-- [ ] Answer the 14 questions in `Facebook.md` section 9 (accept that Facebook is now in scope; the old design said Google only).
-- [ ] Google Cloud: project, three APIs, OAuth client with the redirect URI from `Facebook.md` 1.2.
+- [x] Questions answered (2026-12-12): Meta admin access, company Pressure Washing Xperts (reusable later), lead definition, Stripe included, AI budget later, keep Google sign-in.
+- [ ] You say **go** (suggested first: F1 Google data + F2 Google sign-in).
+
+### F1 Google data and AI key (yours, accounts)
+- [ ] Google Cloud: project, three APIs, OAuth client "Xperts CRM data" with the redirect URI from `Facebook.md` 3.2.
+- [ ] Publish the Google consent screen to In production (Testing expires tokens after 7 days).
 - [ ] Google Ads developer token (manager account, API Center), then Basic access approval.
-- [ ] Anthropic Console: workspace with a monthly spend limit, API key, set `ANTHROPIC_API_KEY` in Vercel.
-- [ ] Vercel server variables from `Facebook.md` 1.5, then redeploy.
+- [ ] Anthropic Console: workspace, API key, `ANTHROPIC_API_KEY` in Vercel (spend limit later, a small one is recommended).
+- [ ] Vercel server variables from `Facebook.md` 3.5, then redeploy.
 - [ ] Connect Google Analytics 4 and Google Ads on the Integrations page, press Sync now.
-- [ ] Meta: Business Manager access, developer app, system user with `ads_read`, token stored (never in chat).
-- [ ] Claude builds, in order: Meta data and sync, Facebook page, month/quarter money, AI agents (after you say go).
+
+### F2 Google sign-in for the team (yours)
+- [ ] Second Google OAuth client "Xperts CRM sign-in" with redirect `https://iosojcoyozrcqxqypttc.supabase.co/auth/v1/callback`.
+- [ ] Supabase, Authentication, Providers, Google: turn on and enter the client ID and secret in the dashboard (never in chat).
+
+### F3 Leads (yours, tracking check)
+- [ ] Confirm in Google Ads that conversion actions exist for ad calls, website calls and the website form; tell Claude how website calls and forms are tracked (`Facebook.md` D2, D3).
+
+### F4 Meta (yours)
+- [ ] Meta ad account ID (`act_...`), Business Manager, developer app, system user with `ads_read`; token entered in the app form (never in chat).
+
+### F7 Stripe (yours)
+- [ ] Stripe restricted read-only key (test mode first), webhook endpoint and signing secret entered in the app form (never in chat). How customers pay (D4).
+
+### Claude builds after "go"
+- [ ] F3 leads and conversions, F5 Meta data and sync, F6 Facebook dashboard, F8 month/quarter money, F9 AI agents, F10 hardening (see `Facebook.md` sections 2 and 17).
