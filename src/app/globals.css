@@ -776,6 +776,7 @@ dialog[open]::backdrop {
   .ambient > span,
   .skeleton::after,
   .live-dot::after,
+  .wash,
   .wash::after {
     animation: none !important;
   }
