@@ -6,10 +6,20 @@ import { Button } from "@/components/ui/button";
 import { FormSheet } from "@/components/forms/form-sheet";
 import { Notice, SelectField } from "@/components/forms/fields";
 import { disconnectIntegration, selectAccount, syncNow } from "@/app/(app)/integrations/actions";
-import { INITIAL_STATE } from "@/lib/action-state";
+import { INITIAL_STATE, type ActionState } from "@/lib/action-state";
+import { useToast } from "@/components/ui/toast";
+import { replayWash } from "@/components/layout/shell-provider";
 
 export function SyncButton({ id }: { id: string }) {
-  const [state, action, pending] = useActionState(syncNow, INITIAL_STATE);
+  const toast = useToast();
+  const [state, action, pending] = useActionState(async (prev: ActionState, formData: FormData) => {
+    const result = await syncNow(prev, formData);
+    if (result.ok) {
+      toast(result.message ?? "Sync finished");
+      replayWash();
+    }
+    return result;
+  }, INITIAL_STATE);
   return (
     <form action={action} className="space-y-2">
       <input type="hidden" name="id" value={id} />

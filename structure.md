@@ -92,7 +92,7 @@ Rules: minimum 44x44px touch target on mobile; a visible focus ring on every but
 ### 5.1 Navigation
 
 Desktop: fixed left sidebar (white, blue active state), top bar with global date range, account switcher, search, and "Ask AI".
-Mobile: bottom tab bar with 5 items (Home, Marketing, Money, Customers, More) and a floating "Ask AI" button. Tables become stacked cards; filters move into a bottom sheet.
+Mobile: floating glass tab bar with Home, Ads, a raised Ask AI button in the middle, Money and Customers; everything else is in the side drawer (menu button or swipe from the left edge). Tables become stacked cards; filters move into a bottom sheet. Design details: `Facebook.md` section 13 and the `/design` page.
 
 ### 5.2 Sections and pages
 

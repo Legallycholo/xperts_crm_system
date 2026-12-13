@@ -19,7 +19,9 @@ npm run lint
 npm run build
 ```
 
-Pages: Home, Marketing (Google Ads and Analytics), Money, Customers (contacts, segments, deals), AI Agents, Flows, Integrations, Settings, and `/styleguide` for every button and component.
+Pages: Home, Ads & traffic (`/marketing`: Google Ads and Analytics), Money, Customers (contacts, segments, deals), AI Agents, Flows, Integrations, Settings, and `/design` (Owner only), the living style guide with every color, glass level, animation and component.
+
+On phones the app uses a floating glass tab bar (Home, Ads, Ask AI, Money, Customers), a side drawer from the menu button or a swipe from the left edge, swipeable sub-tabs and pull to refresh. Desktop uses a glass sidebar that collapses to an icon rail.
 
 ## Supabase setup
 

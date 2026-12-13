@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+/*
+ * Xperts design system: "Clear water glass".
+ * One source of truth for color, glass, depth, shape and motion. See /design for every token in use.
+ */
+
 @theme {
   --color-brand-50: #eff6ff;
   --color-brand-100: #dbeafe;
@@ -20,19 +25,112 @@
   --color-bad: #dc2626;
   --color-warn: #b45309;
 
+  /* Section accents (icon / indicator color, and a darker "ink" that passes contrast for text). */
+  --color-home: #2563eb;
+  --color-home-ink: #1d4ed8;
+  --color-ads: #4f46e5;
+  --color-ads-ink: #4338ca;
+  --color-money: #059669;
+  --color-money-ink: #047857;
+  --color-customers: #0891b2;
+  --color-customers-ink: #0e7490;
+  --color-ai: #7c3aed;
+  --color-ai-ink: #6d28d9;
+
+  /* Platform badges. */
+  --color-google: #1a73e8;
+  --color-meta: #0866ff;
+  --color-stripe: #635bff;
+
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Depth: soft, layered, blue-tinted. Never hard black. */
+  --shadow-soft: 0 1px 2px rgb(15 23 42 / 0.04), 0 4px 14px -4px rgb(30 64 175 / 0.1);
+  --shadow-lift: 0 2px 4px rgb(15 23 42 / 0.04), 0 14px 34px -8px rgb(30 64 175 / 0.2);
+  --shadow-float: 0 6px 16px -4px rgb(15 23 42 / 0.1), 0 24px 60px -12px rgb(30 64 175 / 0.3);
+  --shadow-glow: 0 8px 28px -6px rgb(79 70 229 / 0.55), 0 2px 8px rgb(37 99 235 / 0.3);
+
+  /* Motion curves. Spring curves are generated from a damped spring (8% and 20% overshoot). */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-emphasized: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --ease-exit: cubic-bezier(0.3, 0, 1, 1);
+  --ease-spring: linear(0, 0.051, 0.175, 0.334, 0.502, 0.659, 0.794, 0.901, 0.981, 1.035, 1.067, 1.081, 1.083, 1.076, 1.065, 1.051, 1.037, 1.024, 1.014, 1.006, 1, 0.996, 0.994, 0.993, 0.993, 0.994, 0.995, 0.996, 0.997, 0.998, 0.999, 1, 1);
+  --ease-bounce: linear(0, 0.072, 0.249, 0.474, 0.702, 0.901, 1.052, 1.15, 1.197, 1.204, 1.18, 1.139, 1.092, 1.046, 1.009, 0.981, 0.965, 0.958, 0.959, 0.966, 0.975, 0.984, 0.993, 1, 1.005, 1.008, 1.009, 1.008, 1.007, 1.005, 1.003, 1.001, 1);
+
+  --animate-sheen: sheen 1.6s var(--ease-standard) infinite;
+  --animate-live: live 2.4s ease-in-out infinite;
+}
+
+:root {
+  --dur-1: 120ms;
+  --dur-2: 200ms;
+  --dur-3: 320ms;
+  --dur-4: 500ms;
+  --dur-signature: 700ms;
+
+  /* Section accent, switched by data-section on <html> (see SectionAccent). */
+  --accent: var(--color-home);
+  --accent-ink: var(--color-home-ink);
+  --tabbar-h: 4rem;
+  --sidebar-w: 15rem;
+}
+html[data-rail="collapsed"] {
+  --sidebar-w: 76px;
+}
+
+@property --blob-a {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #bfdbfe;
+}
+@property --blob-b {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #c7d2fe;
 }
 
 html {
   color-scheme: light;
   -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  --blob-a: #bfdbfe;
+  --blob-b: #c7d2fe;
+  transition:
+    --blob-a 900ms var(--ease-standard),
+    --blob-b 900ms var(--ease-standard);
+}
+html[data-section="ads"] {
+  --accent: var(--color-ads);
+  --accent-ink: var(--color-ads-ink);
+  --blob-a: #c7d2fe;
+  --blob-b: #ddd6fe;
+}
+html[data-section="money"] {
+  --accent: var(--color-money);
+  --accent-ink: var(--color-money-ink);
+  --blob-a: #a7f3d0;
+  --blob-b: #bfdbfe;
+}
+html[data-section="customers"] {
+  --accent: var(--color-customers);
+  --accent-ink: var(--color-customers-ink);
+  --blob-a: #a5f3fc;
+  --blob-b: #bfdbfe;
+}
+html[data-section="ai"] {
+  --accent: var(--color-ai);
+  --accent-ink: var(--color-ai-ink);
+  --blob-a: #ddd6fe;
+  --blob-b: #bfdbfe;
 }
 
 body {
-  background: #f8fbff;
+  background: #f4f7fd;
   color: var(--color-ink-900);
   font-family: var(--font-sans);
   font-size: 16px;
+  /* Our own pull-to-refresh replaces the browser's on phones. */
+  overscroll-behavior-y: none;
 }
 
 @media (min-width: 1024px) {
@@ -42,14 +140,650 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-brand-600);
+  outline: 2px solid var(--accent-ink);
   outline-offset: 2px;
-}
-
-dialog::backdrop {
-  background: rgb(15 23 42 / 0.45);
 }
 
 .tabular {
   font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Ambient background: soft drifting color the glass can catch ---------- */
+
+.ambient {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: linear-gradient(180deg, #f7faff 0%, #eef4ff 55%, #f4f7fd 100%);
+}
+.ambient::before,
+.ambient::after,
+.ambient > span {
+  content: "";
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(60px);
+  opacity: 0.55;
+  will-change: transform;
+}
+.ambient::before {
+  width: 60vmax;
+  height: 60vmax;
+  top: -22vmax;
+  left: -18vmax;
+  background: radial-gradient(circle at 50% 50%, var(--blob-a), transparent 65%);
+  animation: drift-a 38s ease-in-out infinite alternate;
+}
+.ambient::after {
+  width: 55vmax;
+  height: 55vmax;
+  right: -20vmax;
+  bottom: -25vmax;
+  background: radial-gradient(circle at 50% 50%, var(--blob-b), transparent 65%);
+  animation: drift-b 44s ease-in-out infinite alternate;
+}
+.ambient > span {
+  width: 36vmax;
+  height: 36vmax;
+  top: 30%;
+  left: 45%;
+  opacity: 0.35;
+  background: radial-gradient(circle at 50% 50%, #e0f2fe, transparent 65%);
+  animation: drift-c 52s ease-in-out infinite alternate;
+}
+/* Fine grain so large soft areas never look flat. */
+.ambient > i {
+  position: absolute;
+  inset: 0;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+@keyframes drift-a {
+  to {
+    transform: translate3d(8vmax, 6vmax, 0) scale(1.08);
+  }
+}
+@keyframes drift-b {
+  to {
+    transform: translate3d(-7vmax, -5vmax, 0) scale(1.1);
+  }
+}
+@keyframes drift-c {
+  to {
+    transform: translate3d(-10vmax, 8vmax, 0) scale(0.92);
+  }
+}
+
+/* ---------- Glass levels ---------- */
+
+@layer components {
+  /* Level 1: tiles. Blur only where there is room for it (bigger screens). */
+  .glass-1 {
+    background: rgb(255 255 255 / 0.78);
+    border: 1px solid rgb(255 255 255 / 0.7);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.9),
+      var(--shadow-soft);
+  }
+  /* Level 2: floating chrome (top bar, tab bar, sidebar). */
+  .glass-2 {
+    background: rgb(255 255 255 / 0.62);
+    border: 1px solid rgb(255 255 255 / 0.65);
+    -webkit-backdrop-filter: blur(20px) saturate(170%);
+    backdrop-filter: blur(20px) saturate(170%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.85),
+      var(--shadow-float);
+  }
+  /* Level 3: sheets and dialogs. */
+  .glass-3 {
+    background: rgb(255 255 255 / 0.86);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    backdrop-filter: blur(28px) saturate(180%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.9),
+      var(--shadow-float);
+  }
+  /* Data surfaces: near-solid so numbers stay sharp; no blur so long pages scroll smoothly. */
+  .surface {
+    background: rgb(255 255 255 / 0.9);
+    border: 1px solid rgb(255 255 255 / 0.85);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 1),
+      0 0 0 1px rgb(15 23 42 / 0.035),
+      var(--shadow-soft);
+  }
+}
+
+@media (min-width: 768px) and (hover: hover) {
+  .glass-1 {
+    background: rgb(255 255 255 / 0.6);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    backdrop-filter: blur(14px) saturate(160%);
+  }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-1,
+  .glass-2,
+  .glass-3 {
+    background: rgb(255 255 255 / 0.97);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass-1,
+  .glass-2,
+  .glass-3,
+  .surface {
+    background: #fff;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* Cards lift a little under a mouse; phones get a press instead. In a layer so utilities can still override. */
+@layer components {
+  @media (hover: hover) {
+    .lift {
+      transition:
+        transform var(--dur-3) var(--ease-standard),
+        box-shadow var(--dur-3) var(--ease-standard);
+    }
+    .lift:hover {
+      transform: translateY(-2px);
+      box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 1),
+        0 0 0 1px rgb(15 23 42 / 0.04),
+        var(--shadow-lift);
+    }
+  }
+  .press {
+    transition: transform var(--dur-1) var(--ease-standard);
+  }
+  .press:active {
+    transform: scale(0.97);
+  }
+}
+
+/* Phones: key numbers become a row you swipe through, each tile snapping into place. */
+@media (max-width: 767px) {
+  .kpi-row {
+    /* Positioned so hidden screen-reader text inside off-screen tiles stays clipped by the row. */
+    position: relative;
+    display: flex;
+    margin-inline: -1rem;
+    padding-inline: 1rem;
+    padding-block: 2px 6px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 1rem;
+    scrollbar-width: none;
+  }
+  .kpi-row::-webkit-scrollbar {
+    display: none;
+  }
+  .kpi-row > * {
+    /* Equal-height tiles: let the row stretch them instead of the cards' own h-full. */
+    height: auto;
+    flex: 0 0 min(60%, 15rem);
+    scroll-snap-align: start;
+  }
+}
+
+/* ---------- Dialogs: bottom sheets, side panels, drawer ---------- */
+
+dialog {
+  transition:
+    transform var(--dur-3) var(--ease-emphasized),
+    opacity var(--dur-2) var(--ease-standard),
+    overlay var(--dur-3) allow-discrete,
+    display var(--dur-3) allow-discrete;
+}
+dialog::backdrop {
+  background: rgb(15 23 42 / 0);
+  -webkit-backdrop-filter: blur(0);
+  backdrop-filter: blur(0);
+  transition:
+    background var(--dur-3) var(--ease-standard),
+    backdrop-filter var(--dur-3) var(--ease-standard),
+    overlay var(--dur-3) allow-discrete,
+    display var(--dur-3) allow-discrete;
+}
+dialog[open]::backdrop {
+  background: rgb(15 23 42 / 0.32);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+@starting-style {
+  dialog[open]::backdrop {
+    background: rgb(15 23 42 / 0);
+    -webkit-backdrop-filter: blur(0);
+    backdrop-filter: blur(0);
+  }
+}
+
+/* Bottom sheet (phones) */
+.sheet {
+  transform: translateY(0);
+}
+.sheet:not([open]) {
+  transform: translateY(100%);
+  transition-timing-function: var(--ease-exit);
+}
+@starting-style {
+  .sheet[open] {
+    transform: translateY(100%);
+  }
+}
+/* Side panel from md up */
+@media (min-width: 768px) {
+  .sheet.sheet-panel:not([open]) {
+    transform: translateX(100%);
+  }
+  @starting-style {
+    .sheet.sheet-panel[open] {
+      transform: translateX(100%);
+    }
+  }
+}
+/* Drawer from the left */
+.drawer:not([open]) {
+  transform: translateX(-100%);
+  transition-timing-function: var(--ease-exit);
+}
+@starting-style {
+  .drawer[open] {
+    transform: translateX(-100%);
+  }
+}
+.dragging {
+  transition: none !important;
+}
+
+/* ---------- Signature motion ---------- */
+
+/* 1. Liquid indicator: the leading edge springs ahead, the trailing edge follows a beat later, so it stretches then settles. */
+.liquid {
+  transition-property: left, right, top, bottom, opacity, background-color;
+  transition-duration: 560ms, 560ms, 560ms, 560ms, var(--dur-2), var(--dur-3);
+  transition-timing-function: var(--ease-spring);
+}
+.liquid[data-dir="fwd"] {
+  transition-delay: 70ms, 0ms, 70ms, 0ms, 0ms, 0ms;
+}
+.liquid[data-dir="back"] {
+  transition-delay: 0ms, 70ms, 0ms, 70ms, 0ms, 0ms;
+}
+
+/* Tab icons each have their own move when they become active. */
+[data-active="true"] > .ti-home {
+  animation: ti-home var(--dur-4) var(--ease-bounce);
+}
+[data-active="true"] > .ti-ads {
+  animation: ti-ads 560ms var(--ease-standard);
+}
+[data-active="true"] > .ti-money {
+  animation: ti-money 620ms var(--ease-emphasized);
+}
+[data-active="true"] > .ti-customers {
+  animation: ti-customers 520ms var(--ease-bounce);
+}
+.ti-ai-pop {
+  animation: ti-ai 620ms var(--ease-bounce);
+}
+[data-active="true"] > svg {
+  fill: currentColor;
+  fill-opacity: 0.16;
+}
+@keyframes ti-home {
+  40% {
+    transform: translateY(-5px) scale(1.08);
+  }
+}
+@keyframes ti-ads {
+  20% {
+    transform: rotate(-14deg) scale(1.12);
+  }
+  45% {
+    transform: rotate(10deg) scale(1.12);
+  }
+  70% {
+    transform: rotate(-5deg);
+  }
+}
+@keyframes ti-money {
+  from {
+    transform: perspective(80px) rotateY(0);
+  }
+  to {
+    transform: perspective(80px) rotateY(360deg);
+  }
+}
+@keyframes ti-customers {
+  30% {
+    transform: translateX(-3px) scale(1.06);
+  }
+  60% {
+    transform: translateX(3px) scale(1.06);
+  }
+}
+@keyframes ti-ai {
+  40% {
+    transform: rotate(18deg) scale(1.22);
+  }
+}
+
+/* 2. "Fresh wash": a light sheen sweeps across once when a page's content arrives.
+   Fill is "backwards" only: an animation held after it ends keeps the content on its own
+   compositing layer, and the frosted tab bar and top bar then stop blurring it. */
+.wash {
+  position: relative;
+  animation: rise var(--dur-4) var(--ease-emphasized) backwards;
+}
+/* The sheen moves by background position, so it never makes the page wider. */
+.wash::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(100deg, transparent 0%, rgb(255 255 255 / 0.6) 45%, rgb(219 234 254 / 0.5) 55%, transparent 100%) no-repeat;
+  background-size: 45% 100%;
+  background-position: -120% 0;
+  animation: wash-sweep var(--dur-signature) var(--ease-standard) 80ms backwards;
+  mix-blend-mode: soft-light;
+}
+@keyframes wash-sweep {
+  from {
+    background-position: -120% 0;
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  to {
+    background-position: 220% 0;
+    opacity: 0;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Loading skeletons shimmer with the same sheen. */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: rgb(255 255 255 / 0.7);
+  box-shadow: 0 0 0 1px rgb(15 23 42 / 0.035);
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgb(219 234 254 / 0.9) 50%, transparent 70%);
+  transform: translateX(-100%);
+  animation: var(--animate-sheen);
+}
+@keyframes sheen {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* 3. Odometer digits roll to their value. */
+.odo-col {
+  display: inline-block;
+  height: 1.15em;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+.odo-strip {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15em;
+  transform: translateY(calc(var(--d) * -1.15em));
+  transition: transform 900ms var(--ease-spring);
+  transition-delay: calc(var(--i) * 35ms);
+}
+.odo-enter .odo-strip {
+  animation: odo-in 1100ms var(--ease-spring) both;
+  animation-delay: calc(var(--i) * 45ms);
+}
+@keyframes odo-in {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(calc(var(--d) * -1.15em));
+  }
+}
+
+/* 4. Bars grow in, one after another. */
+.grow-x {
+  transform-origin: left center;
+  animation: grow-x 820ms var(--ease-emphasized) backwards;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* 9. Live indicators */
+.live-dot {
+  position: relative;
+}
+.live-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: inherit;
+  animation: var(--animate-live);
+}
+@keyframes live {
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  70%,
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+/* AI thinking: a slow light running around the border. */
+@property --spin {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+.ai-thinking {
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(#f5f3ff, #f5f3ff) padding-box,
+    conic-gradient(from var(--spin), #93c5fd, #a78bfa, #f0abfc, #93c5fd) border-box;
+  animation: spin 2.2s linear infinite;
+}
+@keyframes spin {
+  to {
+    --spin: 360deg;
+  }
+}
+.ai-gradient {
+  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 50%, #7c3aed 100%);
+}
+.ai-text {
+  background: linear-gradient(135deg, #1d4ed8, #6d28d9);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* 10. Toasts drop in from the top. */
+.toast {
+  animation: toast-in 420ms var(--ease-bounce) both;
+}
+.toast[data-leaving="true"] {
+  animation: toast-out 220ms var(--ease-exit) both;
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-120%) scale(0.92);
+  }
+}
+@keyframes toast-out {
+  to {
+    opacity: 0;
+    transform: translateY(-60%) scale(0.95);
+  }
+}
+
+/* Pull to refresh droplet */
+@keyframes splash {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.35, 0.75);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* ---------- Page transitions (React <ViewTransition>) ---------- */
+
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(app-chrome-top),
+::view-transition-group(app-chrome-tabs),
+::view-transition-group(app-chrome-side) {
+  animation: none;
+  z-index: 100;
+}
+::view-transition-old(app-chrome-top),
+::view-transition-old(app-chrome-tabs),
+::view-transition-old(app-chrome-side) {
+  display: none;
+}
+::view-transition-new(app-chrome-top),
+::view-transition-new(app-chrome-tabs),
+::view-transition-new(app-chrome-side) {
+  animation: none;
+}
+
+::view-transition-old(.nav-forward) {
+  --slide: -48px;
+  animation:
+    140ms var(--ease-exit) both vt-fade reverse,
+    360ms var(--ease-standard) both vt-slide reverse;
+}
+::view-transition-new(.nav-forward) {
+  --slide: 48px;
+  animation:
+    220ms var(--ease-standard) 110ms both vt-fade,
+    420ms var(--ease-emphasized) both vt-slide;
+}
+::view-transition-old(.nav-back) {
+  --slide: 48px;
+  animation:
+    140ms var(--ease-exit) both vt-fade reverse,
+    360ms var(--ease-standard) both vt-slide reverse;
+}
+::view-transition-new(.nav-back) {
+  --slide: -48px;
+  animation:
+    220ms var(--ease-standard) 110ms both vt-fade,
+    420ms var(--ease-emphasized) both vt-slide;
+}
+::view-transition-old(.page-out) {
+  animation: 140ms var(--ease-exit) both vt-fade reverse;
+}
+::view-transition-new(.page-in) {
+  animation:
+    240ms var(--ease-standard) 100ms both vt-fade,
+    420ms var(--ease-emphasized) both vt-rise;
+}
+::view-transition-group(.morph) {
+  animation-duration: 420ms;
+  animation-timing-function: var(--ease-emphasized);
+}
+::view-transition-image-pair(.morph) {
+  animation-name: vt-via-blur;
+}
+
+@keyframes vt-fade {
+  from {
+    opacity: 0;
+    filter: blur(2px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+@keyframes vt-slide {
+  from {
+    translate: var(--slide) 0;
+  }
+  to {
+    translate: 0 0;
+  }
+}
+@keyframes vt-rise {
+  from {
+    translate: 0 12px;
+  }
+  to {
+    translate: 0 0;
+  }
+}
+@keyframes vt-via-blur {
+  30% {
+    filter: blur(3px);
+  }
+}
+
+/* ---------- Reduce motion: fades only, nothing rolls, slides or drifts ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    transition-delay: 0ms !important;
+  }
+  .ambient::before,
+  .ambient::after,
+  .ambient > span,
+  .skeleton::after,
+  .live-dot::after,
+  .wash::after {
+    animation: none !important;
+  }
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 120ms !important;
+    animation-delay: 0ms !important;
+    translate: none !important;
+  }
 }

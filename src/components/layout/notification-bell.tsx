@@ -22,10 +22,10 @@ export async function NotificationBell() {
   // Owners with join requests waiting go straight to Settings, where they decide.
   const href = waiting > 0 && !(enabled && (alerts.count ?? 0) + (recs.count ?? 0) > 0) ? "/settings" : "/agents";
   return (
-    <Link href={href} aria-label={count > 0 ? `Notifications: ${count} waiting` : "Notifications: none waiting"} className="relative inline-flex size-11 items-center justify-center rounded-lg text-ink-600 hover:bg-brand-50 hover:text-brand-700 md:size-9">
+    <Link href={href} aria-label={count > 0 ? `Notifications: ${count} waiting` : "Notifications: none waiting"} className="press relative inline-flex size-11 items-center justify-center rounded-full text-ink-600 hover:bg-white/70 hover:text-brand-700 md:size-10">
       <Bell className="size-5" aria-hidden="true" />
       {count > 0 && (
-        <span aria-hidden="true" className="absolute top-1 right-0.5 inline-flex min-w-5 items-center justify-center rounded-full bg-brand-600 px-1 text-xs font-semibold text-white">
+        <span aria-hidden="true" className="absolute top-0.5 right-0 inline-flex min-w-5 items-center justify-center rounded-full bg-[linear-gradient(180deg,#ef4444,#dc2626)] px-1 text-xs font-semibold text-white shadow-[0_2px_6px_-1px_rgb(220_38_38/0.6)] ring-2 ring-white">
           {count > 99 ? "99+" : count}
         </span>
       )}

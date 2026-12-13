@@ -13,7 +13,7 @@ async function Gate() {
   const state = await getSessionState();
   if (state.status === "signed-out") redirect("/login?error=expired");
   return (
-    <Card>
+    <Card variant="glass">
       <CardBody className="space-y-5">
         <div>
           <h1 className="text-xl font-bold tracking-tight">Choose a new password</h1>
@@ -27,8 +27,8 @@ async function Gate() {
 
 export default function UpdatePasswordPage() {
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-brand-50 px-4 py-10">
-      <div className="w-full max-w-sm space-y-6">
+    <main className="flex min-h-dvh items-center justify-center px-4 py-10">
+      <div className="wash w-full max-w-sm space-y-6">
         <div className="flex justify-center">
           <Logo />
         </div>

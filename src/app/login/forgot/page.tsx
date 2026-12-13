@@ -8,12 +8,12 @@ export const metadata: Metadata = { title: "Reset your password" };
 
 export default function ForgotPasswordPage() {
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-brand-50 px-4 py-10">
-      <div className="w-full max-w-sm space-y-6">
+    <main className="flex min-h-dvh items-center justify-center px-4 py-10">
+      <div className="wash w-full max-w-sm space-y-6">
         <div className="flex justify-center">
           <Logo />
         </div>
-        <Card>
+        <Card variant="glass">
           <CardBody className="space-y-5">
             <div>
               <h1 className="text-xl font-bold tracking-tight">Reset your password</h1>

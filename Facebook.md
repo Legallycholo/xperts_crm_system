@@ -1,6 +1,6 @@
 # Facebook.md: plan for Google + Facebook (Meta) ads, leads, Stripe revenue, month/quarter money and AI
 
-Status: **PLAN COMPLETE. NOTHING BUILT.** Nothing in this file has been applied to the app, the database, Vercel, Meta, Google or Stripe. Last updated 2026-12-12 (look, feel and phone navigation added as Phase F0). Implementation starts only when you say **go**.
+Status: **Phase F0 BUILT (2026-12-13); F1 to F10 not started.** Phase F0 (look, feel, phone navigation) is in the app; nothing else in this file has been applied to the database, Vercel settings, Meta, Google or Stripe. Last updated 2026-12-13.
 
 App: `https://xpertscrmsystem.vercel.app` · Supabase project `iosojcoyozrcqxqypttc` · repo `Legallycholo/xperts_crm_system`
 
@@ -42,18 +42,27 @@ Tick a box only when the step is done **and** its acceptance check passed. Ask "
 - [x] Plan AI on the Anthropic Console (section 12)
 - [x] Plan multi-company reuse (section 15)
 - [x] Record your answers (section 1) and remaining details (section 14)
-- [ ] **You say "go"** (starts Phase F1)
+- [x] **You say "go"** (2026-12-13: "start with Phase F0")
 
 ### Phase F0: Look, feel and phone navigation (Claude; built first)
-- [ ] Design tokens: colors, tab accents, glass levels, shadows, radius, type, motion (13.2)
-- [ ] Background and glass surfaces with solid fallbacks (13.1)
-- [ ] Phone: floating glass tab bar (Home, Ads, Ask AI, Money, Customers), side drawer, swipeable sub-tabs, large-title header, bottom sheets, pull to refresh (13.3)
-- [ ] Desktop: glass sidebar and icon rail with the same groups
-- [ ] Signature animations: liquid tab indicator, fresh-wash reveal, odometer numbers, chart draw-in, card-to-detail morph, direction-aware page moves (13.4)
-- [ ] Reduce-motion and low-power versions (13.5)
-- [ ] Existing pages restyled (same data and permissions)
-- [ ] Living style guide page `/design` (13.7)
-- [ ] Screenshots at 390 / 768 / 1280 sent to you for review; axe contrast; Lighthouse phone budget
+- [x] Design tokens: colors, tab accents, glass levels, shadows, radius, type, motion (13.2) (2026-12-13)
+- [x] Background and glass surfaces with solid fallbacks (13.1) (2026-12-13)
+- [x] Phone: floating glass tab bar (Home, Ads, Ask AI, Money, Customers), side drawer, swipeable sub-tabs, large-title header, bottom sheets, pull to refresh (13.3) (2026-12-13)
+- [x] Desktop: glass sidebar and icon rail with the same groups (2026-12-13)
+- [x] Signature animations: liquid tab indicator, fresh-wash reveal, odometer numbers, chart draw-in, card-to-detail morph, direction-aware page moves (13.4) (2026-12-13)
+- [x] Reduce-motion and low-power versions (13.5) (2026-12-13)
+- [x] Existing pages restyled (same data and permissions) (2026-12-13)
+- [x] Living style guide page `/design` (13.7) (2026-12-13; Owner only, `/styleguide` redirects there)
+- [x] Screenshots at 390 / 768 / 1280 sent to you for review; axe WCAG A/AA on every page at 1280 and 390 (2026-12-13)
+- [ ] Lighthouse phone budget (not run yet; Lighthouse is not set up in Claude's environment)
+
+**How F0 was built, where it differs from section 13:**
+- No animation library was added. The animations use CSS (spring curves, `@starting-style`, `@property`) and React's built-in `<ViewTransition>`, plus small touch handlers for swipes and drags. This keeps the app lighter.
+- Pull to refresh reloads the page's numbers. It does not start a Google/Meta sync (that stays on the Sync button, Owner only).
+- New logo mark (a water drop) in the app and in `public/icon.svg`, replacing the old bar-chart icon.
+- "Marketing" is now called **"Ads & traffic"** in the menus (short label "Ads" in the phone tab bar). The address stays `/marketing`.
+- Browser back and forward do not animate (React limitation); taps on tabs and links do.
+- Phone number tiles scroll sideways and show part of the next tile. On phones a tile's small note is cut to one line; the full note shows on tablet and desktop.
 
 ### Phase F1: Connect Google data and the AI key (you do the accounts; Claude fixes first-contact issues)
 - [ ] Google Cloud project, three APIs, OAuth client (3.2)

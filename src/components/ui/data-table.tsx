@@ -19,7 +19,7 @@ export function DataTable<T>({ columns, rows, rowKey, caption }: { columns: Colu
         <table className="w-full text-sm">
           <caption className="sr-only">{caption}</caption>
           <thead>
-            <tr className="border-b border-line text-left text-xs font-medium text-ink-600">
+            <tr className="border-b border-line text-left text-xs font-semibold tracking-wide text-ink-500 uppercase">
               {columns.map((c) => (
                 <th key={c.header} scope="col" className={cn("px-5 py-2.5 font-medium whitespace-nowrap", c.align === "right" && "text-right")}>
                   {c.header}
@@ -29,7 +29,7 @@ export function DataTable<T>({ columns, rows, rowKey, caption }: { columns: Colu
           </thead>
           <tbody className="divide-y divide-line">
             {rows.map((row) => (
-              <tr key={rowKey(row)} className="hover:bg-brand-50/60">
+              <tr key={rowKey(row)} className="transition-colors duration-200 hover:bg-brand-50/70">
                 {columns.map((c) => (
                   <td key={c.header} className={cn("tabular px-5 py-3", c.align === "right" && "text-right", c === primary && "font-medium text-ink-900")}>
                     {c.cell(row)}

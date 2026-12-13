@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { cn } from "@/lib/utils";
 
 export type BarItem = { label: string; value: number; display: string; sub?: string };
@@ -16,8 +17,11 @@ export function BarList({ items, label }: { items: BarItem[]; label: string }) {
               {item.sub && <span className="ml-2 text-xs text-ink-600">{item.sub}</span>}
             </span>
           </div>
-          <div className="mt-1 h-2 overflow-hidden rounded-full bg-brand-50">
-            <div className={cn("h-full rounded-full", i === 0 ? "bg-brand-600" : "bg-brand-400")} style={{ width: `${(item.value / max) * 100}%` }} />
+          <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-brand-50 shadow-[inset_0_1px_2px_rgb(15_23_42/0.06)]">
+            <div
+              className={cn("grow-x h-full rounded-full", i === 0 ? "bg-[linear-gradient(90deg,#60a5fa,#1d4ed8)]" : "bg-[linear-gradient(90deg,#bfdbfe,#60a5fa)]")}
+              style={{ width: `${(item.value / max) * 100}%`, "--i": i } as CSSProperties}
+            />
           </div>
         </li>
       ))}

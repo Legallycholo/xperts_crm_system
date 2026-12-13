@@ -7,6 +7,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { KpiCard } from "@/components/ui/kpi-card";
 import { LinkSegmented } from "@/components/ui/link-segmented";
 import { PageHeader } from "@/components/ui/page-header";
+import { SubTabPanel } from "@/components/ui/sub-tab-panel";
 import { SampleBanner } from "@/components/ui/sample-banner";
 import { canWrite, requireSession } from "@/lib/auth/guard";
 import { loadContacts } from "@/lib/crm/load";
@@ -79,7 +80,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
         </div>
       )}
 
-      <section aria-label="Customer summary" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <section aria-label="Customer summary" tabIndex={0} className="kpi-row grid grid-cols-2 gap-3 lg:grid-cols-4">
         <KpiCard label="Contacts" value={formatNumber(contacts.length)} delta={null} />
         <KpiCard label="Customers" value={formatNumber(customers.length)} delta={null} />
         <KpiCard label="Customer lifetime value" value={formatCurrency(totalValue)} delta={null} />
@@ -87,10 +88,13 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
       </section>
 
       <LinkSegmented
+        swipe
+        size="lg"
         label="Customers view"
         items={VIEWS.map((v) => ({ href: v.value === "contacts" ? "/customers" : `/customers?view=${v.value}`, label: v.label, active: v.value === view }))}
       />
 
+      <SubTabPanel key={view}>
       {view === "contacts" &&
         (contacts.length === 0 ? (
           <EmptyState title="No contacts yet">
@@ -156,7 +160,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
 
       {view === "deals" && (
         <>
-          <section aria-label="Deal summary" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <section aria-label="Deal summary" tabIndex={0} className="kpi-row grid grid-cols-2 gap-3 lg:grid-cols-4">
             <KpiCard label="Open deals" value={formatNumber(open.length)} delta={null} />
             <KpiCard label="Open value" value={formatCurrency(open.reduce((s, d) => s + Number(d.amount), 0))} delta={null} />
             <KpiCard label="Won" value={formatCurrency(deals.filter((d) => d.stage === "won").reduce((s, d) => s + Number(d.amount), 0))} delta={null} />
@@ -192,6 +196,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
           )}
         </>
       )}
+      </SubTabPanel>
     </>
   );
 }

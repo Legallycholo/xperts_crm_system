@@ -4,6 +4,7 @@ import { useActionState, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
 import { INITIAL_STATE, type ActionState } from "@/lib/action-state";
+import { useToast } from "@/components/ui/toast";
 import { Notice } from "./fields";
 
 type Action = (prev: ActionState, formData: FormData) => Promise<ActionState>;
@@ -34,12 +35,16 @@ export function FormSheet({
   controlled?: { open: boolean; onClose: () => void };
 }) {
   const [innerOpen, setInnerOpen] = useState(false);
+  const toast = useToast();
   const open = controlled ? controlled.open : innerOpen;
   const setOpen = (v: boolean) => (controlled ? !v && controlled.onClose() : setInnerOpen(v));
   // Close from inside the action (not an effect) once the server says it worked.
   const [state, formAction, pending] = useActionState(async (prev: ActionState, formData: FormData) => {
     const result = await action(prev, formData);
-    if (result.ok) setOpen(false);
+    if (result.ok) {
+      setOpen(false);
+      toast(result.message ?? "Saved");
+    }
     return result;
   }, INITIAL_STATE);
 

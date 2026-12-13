@@ -20,7 +20,7 @@ export function QuickAdd() {
     setMenu(false);
     setWhich(w);
   };
-  const item = "flex min-h-12 w-full items-center gap-3 rounded-lg px-3 text-left text-base font-medium text-ink-900 hover:bg-brand-50";
+  const item = "press flex min-h-14 w-full items-center gap-3 rounded-2xl px-4 text-left text-base font-medium text-ink-900 hover:bg-white/70";
 
   return (
     <>
@@ -29,18 +29,18 @@ export function QuickAdd() {
         onClick={() => setMenu(true)}
         aria-haspopup="dialog"
         aria-label="Quick add"
-        className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-4 z-20 inline-flex size-12 items-center justify-center rounded-full bg-white text-brand-700 shadow-lg ring-1 ring-line hover:bg-brand-50 lg:hidden"
+        className="press glass-2 fixed right-4 bottom-[calc(var(--tabbar-h)+max(env(safe-area-inset-bottom),0.625rem)+0.875rem)] z-20 inline-flex size-12 items-center justify-center rounded-full text-brand-700 lg:hidden"
       >
         <Plus className="size-6" aria-hidden="true" />
       </button>
       <Sheet open={menu} onClose={() => setMenu(false)} title="Quick add">
         <div className="space-y-1 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <button type="button" className={item} onClick={() => choose("contact")}>
-            <UserPlus className="size-5 text-brand-600" aria-hidden="true" />
+            <span className="flex size-9 items-center justify-center rounded-xl bg-customers/12 text-customers-ink"><UserPlus className="size-5" aria-hidden="true" /></span>
             New contact
           </button>
           <button type="button" className={item} onClick={() => choose("expense")}>
-            <Receipt className="size-5 text-brand-600" aria-hidden="true" />
+            <span className="flex size-9 items-center justify-center rounded-xl bg-money/12 text-money-ink"><Receipt className="size-5" aria-hidden="true" /></span>
             New expense
           </button>
         </div>

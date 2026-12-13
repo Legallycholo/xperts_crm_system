@@ -6,6 +6,7 @@ import { DataTable } from "@/components/ui/data-table";
 import { KpiCard } from "@/components/ui/kpi-card";
 import { LinkSegmented } from "@/components/ui/link-segmented";
 import { PageHeader } from "@/components/ui/page-header";
+import { SubTabPanel } from "@/components/ui/sub-tab-panel";
 import { SampleBanner } from "@/components/ui/sample-banner";
 import {
   conversionRate,
@@ -26,7 +27,7 @@ import type { Dataset, SplitRow } from "@/lib/data/types";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ButtonLink } from "@/components/ui/button";
 
-export const metadata: Metadata = { title: "Marketing" };
+export const metadata: Metadata = { title: "Ads & traffic" };
 
 type Props = { searchParams: Promise<{ range?: string; view?: string }> };
 
@@ -42,9 +43,10 @@ export default async function MarketingPage({ searchParams }: Props) {
 
   return (
     <>
-      <PageHeader title="Marketing" description="Where clicks come from, what they cost and what they return." actions={<LinkSegmented items={tabs} label="Data source" />} />
+      <PageHeader title="Ads & traffic" description="Where clicks come from, what they cost and what they return." />
+      <LinkSegmented items={tabs} label="Data source" swipe size="lg" />
       {ds.isSample && <SampleBanner dataThrough={dataThrough(ds)} />}
-      {view === "ads" ? <AdsView ds={ds} range={range} /> : <AnalyticsView ds={ds} range={range} />}
+      <SubTabPanel key={view}>{view === "ads" ? <AdsView ds={ds} range={range} /> : <AnalyticsView ds={ds} range={range} />}</SubTabPanel>
     </>
   );
 }
@@ -72,7 +74,7 @@ function AdsView({ ds, range }: { ds: Dataset; range: RangeKey }) {
 
   return (
     <>
-      <section aria-label="Google Ads key numbers" className="grid grid-cols-2 gap-3 lg:grid-cols-6">
+      <section aria-label="Google Ads key numbers" tabIndex={0} className="kpi-row grid grid-cols-2 gap-3 lg:grid-cols-6">
         <KpiCard label="Clicks" value={formatNumber(c.clicks)} delta={pctChange(c.clicks, p?.clicks)} />
         <KpiCard label="Spend" value={formatCurrency(c.spend)} delta={pctChange(c.spend, p?.spend)} lowerIsBetter />
         <KpiCard label="Click-through rate" value={formatPercent(ctr(c.clicks, c.impressions), 2)} delta={p ? pctChange(ctr(c.clicks, c.impressions), ctr(p.clicks, p.impressions)) : null} />
@@ -140,7 +142,7 @@ function AnalyticsView({ ds, range }: { ds: Dataset; range: RangeKey }) {
   const funnel = conversionFunnel(ds, range);
   return (
     <>
-      <section aria-label="Google Analytics key numbers" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <section aria-label="Google Analytics key numbers" tabIndex={0} className="kpi-row grid grid-cols-2 gap-3 lg:grid-cols-4">
         <KpiCard label="Sessions" value={formatNumber(a.sessions)} delta={pctChange(a.sessions, p?.sessions)} />
         <KpiCard label="Users" value={formatNumber(a.users)} delta={pctChange(a.users, p?.users)} />
         <KpiCard label="Conversions" value={formatNumber(a.conversions)} delta={pctChange(a.conversions, p?.conversions)} />

@@ -55,7 +55,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       <PageHeader title="Home" description={`Where the money is going and what it is returning. ${rangeLabel}.`} />
       {ds.isSample && <SampleBanner dataThrough={dataThrough(ds)} />}
 
-      <section aria-label="Key numbers" className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <section aria-label="Key numbers" tabIndex={0} className="kpi-row grid grid-cols-2 gap-3 lg:grid-cols-5">
         <KpiCard label="Ad spend" value={formatCurrency(c.spend)} delta={pctChange(c.spend, p?.spend)} lowerIsBetter />
         <KpiCard label="Attributed revenue" value={formatCurrency(c.revenue)} delta={pctChange(c.revenue, p?.revenue)} />
         <KpiCard label="Return on ad spend" value={formatMultiple(roas(c.revenue, c.spend))} delta={p ? pctChange(roas(c.revenue, c.spend), roas(p.revenue, p.spend)) : null} />

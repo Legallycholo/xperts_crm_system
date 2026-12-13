@@ -57,7 +57,7 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
       {ds.isSample && <SampleBanner dataThrough={dataThrough(ds)} />}
 
       {ds.hasAds ? (
-        <section aria-label="Return on investment" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <section aria-label="Return on investment" tabIndex={0} className="kpi-row grid grid-cols-2 gap-3 lg:grid-cols-4">
           <KpiCard label="Ad spend" value={formatCurrency(c.spend)} delta={pctChange(c.spend, p?.spend)} lowerIsBetter />
           <KpiCard label="Attributed revenue" value={formatCurrency(c.revenue)} delta={pctChange(c.revenue, p?.revenue)} />
           <KpiCard label="Return on ad spend" value={formatMultiple(roas(c.revenue, c.spend))} delta={p ? pctChange(roas(c.revenue, c.spend), roas(p.revenue, p.spend)) : null} />

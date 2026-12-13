@@ -107,3 +107,25 @@ export async function askAi(question: string, rangeValue: string): Promise<AskRe
   });
   return { answer, source };
 }
+
+export type RecentQuestion = { id: string; question: string; answer: string; source: "claude" | "rules"; askedAt: string };
+
+/** The signed-in person's own last few Ask AI questions, for the drawer. Never other people's. */
+export async function recentQuestions(): Promise<RecentQuestion[]> {
+  const session = await requireSession();
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("agent_runs")
+    .select("id, input_summary, output, created_at")
+    .eq("company_id", session.companyId)
+    .eq("agent", "ask_ai")
+    .eq("triggered_by", session.userId)
+    .order("created_at", { ascending: false })
+    .limit(6);
+  return (data ?? []).flatMap((row) => {
+    const input = row.input_summary as { question?: unknown } | null;
+    const output = row.output as { answer?: unknown; source?: unknown } | null;
+    if (typeof input?.question !== "string" || typeof output?.answer !== "string") return [];
+    return [{ id: row.id, question: input.question, answer: output.answer, source: output.source === "claude" ? "claude" : "rules", askedAt: row.created_at }];
+  });
+}

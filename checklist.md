@@ -42,8 +42,10 @@ Your answers are recorded in `Facebook.md` section 1. Claude's own phase checkli
 
 - [x] Questions answered (2026-12-12): Meta admin access, company Pressure Washing Xperts (reusable later), lead definition, Stripe included, AI budget later, keep Google sign-in.
 - [x] Look, glass design, animations and Claude-simple phone tabs added to the plan as Phase F0 (2026-12-12).
-- [ ] You say **go** (suggested first: Claude builds F0 look and navigation while you do F1 Google data + F2 Google sign-in).
+- [x] You say **go** (2026-12-13: "start with Phase F0").
+- [x] F0 look, glass design, animations and phone navigation built by Claude (2026-12-13).
 - [ ] F0: review the phone / tablet / desktop screenshots Claude sends and say what to change (yours).
+- [ ] F0: Lighthouse phone speed check (LCP under 2.5 s, CLS under 0.1) on the live site; not run yet (Claude, later).
 
 ### F1 Google data and AI key (yours, accounts)
 - [ ] Google Cloud: project, three APIs, OAuth client "Xperts CRM data" with the redirect URI from `Facebook.md` 3.2.

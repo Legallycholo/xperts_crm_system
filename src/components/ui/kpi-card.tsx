@@ -1,5 +1,6 @@
 import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
 import { Card } from "./card";
+import { Odometer } from "./odometer";
 import { cn } from "@/lib/utils";
 
 /** `delta` is a fraction (0.12 = +12%) or null when there is no prior period. `lowerIsBetter` flips good/bad for cost metrics. */
@@ -10,16 +11,27 @@ export function KpiCard({ label, value, delta, lowerIsBetter, hint }: { label: s
   const Icon = up ? ArrowUpRight : down ? ArrowDownRight : Minus;
   const text = delta === null ? "No prior period" : `${up ? "+" : ""}${(delta * 100).toFixed(1)}%`;
   return (
-    <Card className="p-4">
+    <Card variant="glass" lift className="flex h-full flex-col p-4">
       <p className="text-sm text-ink-600">{label}</p>
-      <p className="tabular mt-1 text-2xl font-bold tracking-tight text-ink-900 md:text-[1.75rem]">{value}</p>
-      <p className={cn("mt-1 flex items-center gap-1 text-xs font-medium", good === true && "text-good", good === false && "text-bad", good === null && "text-ink-600")}>
-        <Icon className="size-3.5 shrink-0" aria-hidden="true" />
-        <span>{text}</span>
-        {good !== null && <span className="sr-only">{good ? ", improved" : ", worsened"}</span>}
+      <p className="tabular mt-1 text-2xl font-bold tracking-tight text-ink-900 md:text-[1.75rem]">
+        <Odometer value={value} />
       </p>
-      {delta !== null && <p className="text-xs text-ink-600">vs prior period</p>}
-      {hint && <p className="mt-1 text-xs text-ink-600">{hint}</p>}
+      <p className="mt-auto flex flex-wrap items-center gap-1 pt-1.5 text-xs font-medium">
+        <span
+          className={cn(
+            "inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5",
+            good === true && "bg-green-100/80 text-good",
+            good === false && "bg-red-100/80 text-red-700",
+            good === null && "bg-slate-100/80 text-ink-600",
+          )}
+        >
+          <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+          <span>{text}</span>
+        </span>
+        {good !== null && <span className="sr-only">{good ? ", improved" : ", worsened"}</span>}
+        {delta !== null && <span className="text-ink-600">vs prior period</span>}
+      </p>
+      {hint && <p title={hint} className="mt-1 text-xs leading-snug text-ink-600 max-md:line-clamp-1">{hint}</p>}
     </Card>
   );
 }

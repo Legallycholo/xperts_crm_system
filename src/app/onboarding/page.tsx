@@ -19,7 +19,7 @@ async function Gate() {
 
   if (pending) {
     return (
-      <Card>
+      <Card variant="glass">
         <CardBody className="space-y-4">
           <h1 className="text-xl font-bold tracking-tight">Waiting for approval</h1>
           <p className="text-sm text-ink-600">
@@ -37,7 +37,7 @@ async function Gate() {
   return (
     <div className="space-y-4">
       {invitations.length > 0 && (
-        <Card>
+        <Card variant="glass">
           <CardBody className="space-y-4">
             <div>
               <h1 className="text-xl font-bold tracking-tight">You have {invitations.length === 1 ? "an invitation" : `${invitations.length} invitations`}</h1>
@@ -47,7 +47,7 @@ async function Gate() {
           </CardBody>
         </Card>
       )}
-      <Card>
+      <Card variant="glass">
         <CardBody className="space-y-5">
           <div>
             <h2 className="text-xl font-bold tracking-tight">{invitations.length > 0 ? "Or set up a new company" : "Set up your company"}</h2>
@@ -59,7 +59,7 @@ async function Gate() {
           <CompanyForm />
         </CardBody>
       </Card>
-      <Card>
+      <Card variant="glass">
         <CardBody className="space-y-4">
           <div>
             <h2 className="text-lg font-bold tracking-tight">Join an existing company</h2>
@@ -74,8 +74,8 @@ async function Gate() {
 
 export default function OnboardingPage() {
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-brand-50 px-4 py-10">
-      <div className="w-full max-w-md space-y-6">
+    <main className="flex min-h-dvh items-center justify-center px-4 py-10">
+      <div className="wash w-full max-w-md space-y-6">
         <div className="flex justify-center">
           <Logo />
         </div>

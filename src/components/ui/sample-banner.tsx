@@ -3,8 +3,8 @@ import { Info } from "lucide-react";
 
 export function SampleBanner({ dataThrough }: { dataThrough: string }) {
   return (
-    <div role="note" className="flex items-start gap-2 rounded-lg border border-brand-200 bg-brand-50 px-3 py-2.5 text-sm text-brand-900">
-      <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+    <div role="note" className="glass-1 flex items-start gap-2.5 rounded-2xl px-3.5 py-3 text-sm text-brand-900">
+      <Info className="mt-0.5 size-4 shrink-0 text-amber-600" aria-hidden="true" />
       <p>
         <strong className="font-semibold">Sample data.</strong> These numbers are illustrative, through {dataThrough}.{" "}
         <Link href="/integrations" className="font-medium underline underline-offset-2">
