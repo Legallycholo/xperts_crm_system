@@ -9,10 +9,10 @@ export function Logo({ compact, size = "md" }: { compact?: boolean; size?: keyof
   return (
     <Link href="/" className="flex min-h-11 shrink-0 items-center rounded-lg" aria-label="Pressure Washing Xperts home">
       <Image
-        src="/brand/logo.png"
+        src="/brand/pwx-logo.png"
         alt="Pressure Washing Xperts"
-        width={331}
-        height={199}
+        width={325}
+        height={176}
         priority
         // max-w-none: inside shrink-to-fit containers the default max-width:100% would collapse it to zero width.
         className={cn("max-w-none object-contain", compact ? "h-auto w-14" : cn("w-auto", HEIGHT[size]))}

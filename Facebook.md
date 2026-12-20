@@ -59,7 +59,7 @@ Tick a box only when the step is done **and** its acceptance check passed. Ask "
 **How F0 was built, where it differs from section 13:**
 - No animation library was added. The animations use CSS (spring curves, `@starting-style`, `@property`) and React's built-in `<ViewTransition>`, plus small touch handlers for swipes and drags. This keeps the app lighter.
 - Pull to refresh reloads the page's numbers. It does not start a Google/Meta sync (that stays on the Sync button, Owner only).
-- New logo mark (a water drop) in the app and in `public/icon.svg`, replacing the old bar-chart icon. (Replaced 2026-12-20 by the Pressure Washing Xperts logo from the company website: `public/brand/logo.png`, plus `favicon.ico`, `icon-192.png`, `icon-512.png`, `apple-icon.png`.)
+- New logo mark (a water drop) in the app and in `public/icon.svg`, replacing the old bar-chart icon. (Replaced 2026-12-20 by the Pressure Washing Xperts logo from the company website: `public/brand/pwx-logo.png` (phone number removed), plus `favicon.ico`, `icon-192.png`, `icon-512.png`, `apple-icon.png`.)
 - "Marketing" is now called **"Ads & traffic"** in the menus (short label "Ads" in the phone tab bar). The address stays `/marketing`.
 - Browser back and forward do not animate (React limitation); taps on tabs and links do.
 - Phone number tiles scroll sideways and show part of the next tile. On phones a tile's small note is cut to one line; the full note shows on tablet and desktop.
