@@ -11,7 +11,7 @@ export default function LoginPage() {
     <main className="flex min-h-dvh items-center justify-center px-4 py-10">
       <div className="wash w-full max-w-sm space-y-6">
         <div className="flex justify-center">
-          <Logo />
+          <Logo size="lg" />
         </div>
         <Card variant="glass">
           <CardBody>

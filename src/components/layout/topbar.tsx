@@ -59,7 +59,7 @@ export function Topbar({ status, bell }: { status: ReactNode; bell?: ReactNode }
           </button>
           <div className="relative h-11 min-w-0 flex-1">
             <div className={cn("absolute inset-y-0 left-0 flex items-center transition-all duration-300", scrolled ? "-translate-y-2 opacity-0" : "opacity-100")} aria-hidden={scrolled}>
-              <Logo />
+              <Logo size="sm" />
             </div>
             <p className={cn("absolute inset-y-0 left-0 flex items-center truncate text-[17px] font-semibold tracking-tight text-ink-900 transition-all duration-300", scrolled ? "opacity-100" : "translate-y-2 opacity-0")} aria-hidden={!scrolled}>
               {title}

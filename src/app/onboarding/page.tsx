@@ -77,7 +77,7 @@ export default function OnboardingPage() {
     <main className="flex min-h-dvh items-center justify-center px-4 py-10">
       <div className="wash w-full max-w-md space-y-6">
         <div className="flex justify-center">
-          <Logo />
+          <Logo size="lg" />
         </div>
         <Suspense fallback={<div className="h-64 animate-pulse rounded-xl bg-white" />}>
           <Gate />
