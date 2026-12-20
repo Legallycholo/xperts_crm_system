@@ -4,7 +4,14 @@ import { redirect } from "next/navigation";
 import { siteOrigin } from "@/lib/site-origin";
 import { createClient } from "@/lib/supabase/server";
 
-export type AuthState = { error?: string; message?: string };
+export type AuthState = {
+  error?: string;
+  message?: string;
+  /** Set after sign-up: the address the confirmation link went to. */
+  sentTo?: string;
+  /** Set when sign-in failed because this address is not confirmed yet. */
+  unconfirmed?: string;
+};
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -16,7 +23,7 @@ export async function signIn(_prev: AuthState, formData: FormData): Promise<Auth
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) {
-    if (error.code === "email_not_confirmed") return { error: "Confirm your email first. Check your inbox for the link we sent." };
+    if (error.code === "email_not_confirmed") return { error: "Confirm your email first. Check your inbox for the link we sent.", unconfirmed: email };
     if (error.code === "invalid_credentials") return { error: "Incorrect email or password." };
     return { error: "We could not reach the sign-in service. Please try again in a moment." };
   }
@@ -42,7 +49,7 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
     return { error: "We could not create that account. Check the details and try again." };
   }
   if (data.session) redirect("/");
-  return { message: "If this email is new, we sent a link to confirm it. Open it, then sign in. If you already have an account, sign in or use Forgot password." };
+  return { sentTo: email };
 }
 
 export async function resendConfirmation(_prev: AuthState, formData: FormData): Promise<AuthState> {

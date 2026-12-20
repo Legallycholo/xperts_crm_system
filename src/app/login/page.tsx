@@ -14,17 +14,12 @@ export default function LoginPage() {
           <Logo />
         </div>
         <Card variant="glass">
-          <CardBody className="space-y-5">
-            <div>
-              <h1 className="text-xl font-bold tracking-tight">Welcome</h1>
-              <p className="mt-1 text-sm text-ink-600">Sign in to see your marketing and finance board.</p>
-            </div>
-            <Suspense fallback={<div className="h-64" />}>
+          <CardBody>
+            <Suspense fallback={<div className="h-96" />}>
               <LoginForm />
             </Suspense>
           </CardBody>
         </Card>
-        <p className="text-center text-xs text-ink-600">Invited to a team? Create your account with the email address you were invited at.</p>
       </div>
     </main>
   );

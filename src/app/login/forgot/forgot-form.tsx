@@ -12,7 +12,7 @@ export function ForgotForm() {
         <label htmlFor="email" className="text-sm font-medium text-ink-900">
           Email
         </label>
-        <input id="email" name="email" type="email" autoComplete="email" inputMode="email" required className="h-11 w-full rounded-lg border border-line bg-white px-3 text-base text-ink-900 focus:border-brand-600" />
+        <input id="email" name="email" type="email" autoComplete="email" inputMode="email" required placeholder="you@company.com" className="h-12 w-full rounded-xl border border-line bg-white px-3.5 text-base text-ink-900 placeholder:text-ink-500 focus:border-brand-600" />
       </div>
       <div aria-live="polite">
         {state.error && (
@@ -22,7 +22,7 @@ export function ForgotForm() {
         )}
         {state.message && <p className="rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-900">{state.message}</p>}
       </div>
-      <Button type="submit" className="w-full" loading={pending}>
+      <Button type="submit" className="h-12 w-full text-base" loading={pending}>
         Send reset link
       </Button>
     </form>
