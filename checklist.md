@@ -7,8 +7,8 @@ Last updated: 2026-12-12 (Facebook.md plan completed)
 ## Supabase (dashboard, yours)
 
 - [x] Real sign-up works: you signed up and the confirmation worked (reported 2026-12-12). This implies Confirm email is on and the Site URL / redirect URLs (steps 1 and 2) are good enough for sign-up.
-- [ ] **Step 3: custom email sender (SMTP).** Verify a sending domain at an email provider, then enter host, port, username, password and the sender address under Authentication, Emails, SMTP Settings. Saved for later by you. Until then Supabase's built-in sender is used, which allows only a few emails an hour and can land in spam.
-- [ ] Step 4: check the Confirm sign up and Reset password templates still contain `{{ .ConfirmationURL }}` (do after the SMTP step).
+- [ ] **Step 3: custom email sender (SMTP).** Verify a sending domain at an email provider, then enter host, port, username, password and the sender address under Authentication, Emails, SMTP Settings. Saved for later by you. Until then Supabase's built-in sender is used, which allows only a few emails an hour and can land in spam. 2026-12-21: provider chosen, Resend, domain `updates.tanygrowth.com` verified; waiting on you to connect it to Supabase (Resend, Integrations, Supabase).
+- [ ] Step 4: paste the new templates from `supabase/templates/` into Authentication, Emails (Confirm sign up and Reset password). They use `{{ .ConfirmationURL }}`.
 - [ ] Step 5: email rate limit (Authentication, Rate Limits), for example 30 an hour once custom SMTP is on.
 - [ ] Step 6: turn on leaked-password protection (the security advisor still warns about it; may need a paid plan).
 - [ ] Step 6: turn on CAPTCHA (Cloudflare Turnstile or hCaptcha). Put the **secret key** in Supabase only.
