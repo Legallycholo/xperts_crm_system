@@ -9,7 +9,7 @@ import { UpdatePasswordForm } from "./update-form";
 export const metadata: Metadata = { title: "Choose a new password" };
 
 async function Gate() {
-  // The reset link signs the person in through /auth/callback. Without that session there is nothing to update.
+  // The reset link signs the person in through /auth/confirm. Without that session there is nothing to update.
   const state = await getSessionState();
   if (state.status === "signed-out") redirect("/login?error=expired");
   return (

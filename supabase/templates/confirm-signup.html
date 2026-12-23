@@ -25,14 +25,14 @@
         </tr>
         <tr>
           <td align="center" style="padding:0 32px 24px 32px;">
-            <a href="{{ .ConfirmationURL }}" style="display:inline-block;background-color:#1d4ed8;color:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:600;line-height:20px;text-decoration:none;padding:12px 28px;border-radius:8px;">Confirm email</a>
+            <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&amp;type=email" style="display:inline-block;background-color:#1d4ed8;color:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:600;line-height:20px;text-decoration:none;padding:12px 28px;border-radius:8px;">Confirm email</a>
           </td>
         </tr>
         <tr>
           <td style="padding:0 32px 32px 32px;font-family:Arial,Helvetica,sans-serif;color:#5f6368;font-size:13px;line-height:20px;">
             <p style="margin:0 0 12px 0;">This link expires in 1 hour and can only be used once. If you did not sign up for Xperts CRM, you can safely ignore this email.</p>
             <p style="margin:0 0 6px 0;">If the button does not work, copy this link into your browser:</p>
-            <p style="margin:0;word-break:break-all;"><a href="{{ .ConfirmationURL }}" style="color:#1d4ed8;text-decoration:underline;">{{ .ConfirmationURL }}</a></p>
+            <p style="margin:0;word-break:break-all;"><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&amp;type=email" style="color:#1d4ed8;text-decoration:underline;">{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&amp;type=email</a></p>
           </td>
         </tr>
       </table>
