@@ -4,7 +4,7 @@ import { useActionState, useState } from "react";
 import { UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
-import { changeRole, decideAccessRequest, inviteMember, regenerateJoinCode, removeMember, revokeInvitation, saveNotificationPrefs, saveTimeZone, setJoinRequestsEnabled, type TeamState } from "@/app/(app)/settings/actions";
+import { changeRole, decideAccessRequest, inviteMember, regenerateJoinCode, removeMember, revokeInvitation, saveAiLimit, saveNotificationPrefs, saveTimeZone, setJoinRequestsEnabled, type TeamState } from "@/app/(app)/settings/actions";
 import { ROLES, type Role } from "@/lib/auth/roles";
 
 const INITIAL: TeamState = {};
@@ -122,7 +122,32 @@ export function RevokeInvitationButton({ id, email }: { id: string; email: strin
   );
 }
 
-export function NotificationPrefsForm({ alertsInApp, weeklyEmail }: { alertsInApp: boolean; weeklyEmail: boolean }) {
+export function AiLimitForm({ limit }: { limit: number }) {
+  const [state, action, pending] = useActionState(saveAiLimit, INITIAL);
+  return (
+    <form action={action} className="space-y-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+        <div className="space-y-1.5 sm:w-56">
+          <label htmlFor="ai-limit" className="text-sm font-medium text-ink-900">
+            Monthly limit in dollars
+          </label>
+          <input id="ai-limit" name="ai_limit" type="number" inputMode="decimal" min={0} max={1000} step="0.01" required key={limit} defaultValue={limit} aria-describedby="ai-limit-hint" className="h-11 w-full rounded-lg border border-line bg-white px-3 text-base focus:border-brand-600" />
+        </div>
+        <Button type="submit" variant="secondary" loading={pending}>
+          Save limit
+        </Button>
+      </div>
+      <p id="ai-limit-hint" className="text-xs text-ink-600">
+        At the limit, answers come from the built-in rules until next month. Enter 0 to turn Claude off.
+      </p>
+      <div aria-live="polite">
+        <Notice state={state} />
+      </div>
+    </form>
+  );
+}
+
+export function NotificationPrefsForm({ alertsInApp, weeklyEmail, alertEmails, emailOn }: { alertsInApp: boolean; weeklyEmail: boolean; alertEmails: boolean; emailOn: boolean }) {
   const [state, action, pending] = useActionState(saveNotificationPrefs, INITIAL);
   const box = "mt-0.5 size-5 shrink-0 accent-brand-600";
   return (
@@ -138,9 +163,17 @@ export function NotificationPrefsForm({ alertsInApp, weeklyEmail }: { alertsInAp
         <input type="checkbox" name="weekly_briefing_email" defaultChecked={weeklyEmail} className={box} />
         <span>
           <span className="font-medium text-ink-900">Email me the weekly briefing</span>
-          <span className="block text-ink-600">Saved now. Emails start once an email provider is connected for this app.</span>
+          <span className="block text-ink-600">Every Monday: money, leads and what changed.</span>
         </span>
       </label>
+      <label className="flex items-start gap-3 text-sm">
+        <input type="checkbox" name="alert_emails" defaultChecked={alertEmails} className={box} />
+        <span>
+          <span className="font-medium text-ink-900">Email me important alerts</span>
+          <span className="block text-ink-600">At most one email a day, only when something dropped or jumped.</span>
+        </span>
+      </label>
+      {!emailOn && <p className="text-sm text-ink-600">Emails start once an email key is added to the server. Your choice is saved now.</p>}
       <Notice state={state} />
       <Button type="submit" loading={pending}>
         Save preferences

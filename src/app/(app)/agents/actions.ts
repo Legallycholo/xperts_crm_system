@@ -2,9 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import type { ActionState } from "@/lib/action-state";
+import { analyze } from "@/lib/agents/analysis";
+import { aiBudget, meterFor } from "@/lib/agents/budget";
 import { askClaude, claudeModel } from "@/lib/agents/claude";
+import { extraRuleAnswer } from "@/lib/agents/extra-answers";
+import { extraTools } from "@/lib/agents/facts";
 import { ruleAnswer } from "@/lib/agents/answer";
-import { runAllAgents } from "@/lib/agents/run";
 import { NOT_ALLOWED_WRITE, canWrite, requireSession } from "@/lib/auth/guard";
 import { dataThroughIso } from "@/lib/data/compute";
 import { getDataset } from "@/lib/data/load";
@@ -12,21 +15,18 @@ import { parseRange } from "@/lib/data/ranges";
 import { hasAiKey } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 import { isUuid } from "@/lib/validate";
-import { buildCrmFindings } from "@/lib/crm/findings";
 
 export async function runAnalysis(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const session = await requireSession();
   if (!canWrite(session)) return NOT_ALLOWED_WRITE;
   const range = parseRange(String(formData.get("range") ?? ""));
   const ds = await getDataset();
-  if (ds.isSample) return { error: "Agents analyze your real numbers. Connect Google or import a report first." };
-
   const supabase = await createClient();
-  const crm = await buildCrmFindings(supabase, session.companyId);
-  const result = await runAllAgents(supabase, { companyId: session.companyId, userId: session.userId, ds, range, extra: [{ agent: "crm_segmenter", findings: crm }] });
+  const result = await analyze(supabase, session, ds, range);
+  if (!result) return { error: "Agents analyze your real numbers. Connect an account, record income or import a report first." };
   revalidatePath("/agents");
   revalidatePath("/", "layout");
-  return { ok: true, message: `Analysis finished: ${result.recommendations} suggestion${result.recommendations === 1 ? "" : "s"} and ${result.alerts} alert${result.alerts === 1 ? "" : "s"} (data through ${dataThroughIso(ds)}).` };
+  return { ok: true, message: `Analysis finished: ${result.recommendations} suggestion${result.recommendations === 1 ? "" : "s"} and ${result.alerts} alert${result.alerts === 1 ? "" : "s"}.${result.note}` };
 }
 
 export async function decideRecommendation(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -80,27 +80,31 @@ export async function askAi(question: string, rangeValue: string): Promise<AskRe
   if ((count ?? 0) >= MAX_PER_MINUTE) return { error: "That is a lot of questions at once. Wait a minute and try again." };
 
   const ds = await getDataset();
-  let answer: string;
+  let answer = "";
+  let note = "";
   let source: "claude" | "rules" = "rules";
   let model: string | null = null;
   if (hasAiKey()) {
-    try {
-      answer = await askClaude(q, ds);
-      source = "claude";
-      model = claudeModel();
-    } catch {
-      answer = ruleAnswer(q, ds, range);
-    }
-  } else {
-    answer = ruleAnswer(q, ds, range);
+    const budget = await aiBudget(supabase, session.companyId);
+    if (budget.left <= 0) note = "\n\nThe monthly AI limit is used up, so this comes from the built-in rules. An Owner can change the limit in Settings.";
+    else
+      try {
+        answer = await askClaude(`${q}\n\n(The person is looking at this date range: ${range}.)`, ds, extraTools(supabase, session, ds), meterFor(supabase, session.companyId, "ask_ai", budget.left));
+        source = "claude";
+        model = claudeModel();
+      } catch (e) {
+        console.error("Ask AI fell back to rules:", e instanceof Error ? e.message : e);
+        note = "\n\nClaude could not answer just now, so this comes from the built-in rules.";
+      }
   }
+  if (source === "rules") answer = ((await extraRuleAnswer(q, supabase, session, range).catch(() => null)) ?? ruleAnswer(q, ds, range)) + note;
 
   await supabase.from("agent_runs").insert({
     company_id: session.companyId,
     agent: "ask_ai",
     triggered_by: session.userId,
     range_key: range,
-    data_through: dataThroughIso(ds),
+    data_through: ds.isSample ? null : dataThroughIso(ds),
     model,
     input_summary: { question: q, isSample: ds.isSample },
     output: { answer: answer.slice(0, 4000), source },

@@ -9,18 +9,10 @@ import type { AppSession } from "@/lib/auth/session";
 import type { RangeKey } from "@/lib/data/ranges";
 import type { Dataset } from "@/lib/data/types";
 import { kindLabel } from "@/lib/leads/kinds";
-import { leadDates, leadSeries, leadSummaryFor, sampleLeads, type LeadLine } from "@/lib/leads/summary";
+import { readLeadLines } from "@/lib/leads/load";
+import { leadDates, leadSeries, leadSummaryFor, sampleLeads } from "@/lib/leads/summary";
 import { formatCurrency, formatCurrencyCents, formatNumber, pctChange } from "@/lib/metrics";
 import { createClient } from "@/lib/supabase/server";
-
-type Supa = Awaited<ReturnType<typeof createClient>>;
-
-async function readLines(supabase: Supa, companyId: string, span: { start: string; end: string } | null): Promise<LeadLine[] | null> {
-  if (!span) return null;
-  const { data, error } = await supabase.rpc("lead_totals", { p_company: companyId, p_from: span.start, p_to: span.end });
-  if (error) throw new Error(error.message);
-  return (data ?? []).map((r) => ({ ...r, leads: Number(r.leads) }));
-}
 
 export async function LeadsView({ ds, range, session }: { ds: Dataset; range: RangeKey; session: AppSession }) {
   const dates = leadDates(ds, range);
@@ -29,8 +21,8 @@ export async function LeadsView({ ds, range, session }: { ds: Dataset; range: Ra
 
   const read = async () => {
     const [now, before, trend] = await Promise.all([
-      readLines(supabase, session.companyId, dates.current),
-      readLines(supabase, session.companyId, dates.previous),
+      readLeadLines(supabase, session.companyId, dates.current),
+      readLeadLines(supabase, session.companyId, dates.previous),
       supabase.rpc("lead_trend", { p_company: session.companyId, p_from: dates.current.start, p_to: dates.current.end }),
     ]);
     return { now: now ?? [], before, days: (trend.data ?? []).map((d) => ({ ...d, leads: Number(d.leads) })) };

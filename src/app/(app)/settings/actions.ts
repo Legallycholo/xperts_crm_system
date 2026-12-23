@@ -114,11 +114,26 @@ export async function saveTimeZone(_prev: TeamState, formData: FormData): Promis
   return { ok: true, message: "Time zone saved." };
 }
 
+/** Dollars per month the app may spend on Claude. 0 turns it off. */
+export async function saveAiLimit(_prev: TeamState, formData: FormData): Promise<TeamState> {
+  const session = await requireSession();
+  if (session.role !== "owner") return NOT_ALLOWED;
+  const raw = String(formData.get("ai_limit") ?? "").trim();
+  const limit = Math.round(Number(raw) * 100) / 100;
+  if (!raw || !Number.isFinite(limit) || limit < 0 || limit > 1000) return { error: "Enter an amount from 0 to 1000." };
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("companies").update({ ai_monthly_cap: limit }).eq("id", session.companyId).select("id");
+  if (error || !data?.length) return { error: "We could not save that. Please try again." };
+  revalidatePath("/settings");
+  revalidatePath("/agents");
+  return { ok: true, message: limit === 0 ? "Claude is off. The built-in rules still work." : "AI limit saved." };
+}
+
 export async function saveNotificationPrefs(_prev: TeamState, formData: FormData): Promise<TeamState> {
   const session = await requireSession();
   const supabase = await createClient();
   const { error } = await supabase.from("notification_prefs").upsert(
-    { company_id: session.companyId, user_id: session.userId, alerts_in_app: formData.get("alerts_in_app") === "on", weekly_briefing_email: formData.get("weekly_briefing_email") === "on" },
+    { company_id: session.companyId, user_id: session.userId, alerts_in_app: formData.get("alerts_in_app") === "on", weekly_briefing_email: formData.get("weekly_briefing_email") === "on", alert_emails: formData.get("alert_emails") === "on" },
     { onConflict: "company_id,user_id" },
   );
   if (error) return { error: "We could not save your preferences. Please try again." };

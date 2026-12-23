@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { AccessRequestRow, InviteForm, JoinCodePanel, NotificationPrefsForm, RemoveMemberButton, RevokeInvitationButton, RoleForm, TimeZoneForm } from "@/components/settings/team-controls";
+import { AccessRequestRow, AiLimitForm, InviteForm, JoinCodePanel, NotificationPrefsForm, RemoveMemberButton, RevokeInvitationButton, RoleForm, TimeZoneForm } from "@/components/settings/team-controls";
 import { RoleReference } from "@/components/settings/role-reference";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { ROLES } from "@/lib/auth/roles";
 import { getSessionState } from "@/lib/auth/session";
+import { aiBudget } from "@/lib/agents/budget";
+import { emailConfigured } from "@/lib/email/send";
+import { formatCurrencyCents } from "@/lib/metrics";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -21,17 +24,18 @@ export default async function SettingsPage() {
   const isOwner = session.role === "owner";
 
   const supabase = await createClient();
-  const [{ data: company }, { data: members }, { data: invites }, { data: prefs }, { data: requests }, { data: joinSettings }] = await Promise.all([
+  const [{ data: company }, { data: members }, { data: invites }, { data: prefs }, { data: requests }, { data: joinSettings }, ai] = await Promise.all([
     supabase.from("companies").select("name, currency, timezone").eq("id", session.companyId).single(),
     supabase.from("memberships").select("user_id, role, created_at").eq("company_id", session.companyId).order("created_at", { ascending: true }),
     isOwner
       ? supabase.from("invitations").select("id, email, role, expires_at, status, responded_at").eq("company_id", session.companyId).order("created_at", { ascending: false }).limit(30)
       : Promise.resolve({ data: [] as { id: string; email: string; role: string; expires_at: string; status: string; responded_at: string | null }[] }),
-    supabase.from("notification_prefs").select("alerts_in_app, weekly_briefing_email").eq("company_id", session.companyId).eq("user_id", session.userId).maybeSingle(),
+    supabase.from("notification_prefs").select("alerts_in_app, weekly_briefing_email, alert_emails").eq("company_id", session.companyId).eq("user_id", session.userId).maybeSingle(),
     isOwner
       ? supabase.from("access_requests").select("id, email, full_name, message, created_at").eq("company_id", session.companyId).eq("status", "pending").order("created_at", { ascending: true })
       : Promise.resolve({ data: [] as { id: string; email: string; full_name: string | null; message: string | null; created_at: string }[] }),
     isOwner ? supabase.from("company_join_settings").select("join_code, accepts_requests").eq("company_id", session.companyId).maybeSingle() : Promise.resolve({ data: null }),
+    aiBudget(supabase, session.companyId),
   ]);
   const pendingInvites = (invites ?? []).filter((i) => i.status === "pending");
   const answeredInvites = (invites ?? []).filter((i) => i.status !== "pending").slice(0, 8);
@@ -146,8 +150,13 @@ export default async function SettingsPage() {
       <Card>
         <CardHeader title="Notifications" description="Only for you. Other team members choose their own." />
         <CardBody>
-          <NotificationPrefsForm alertsInApp={prefs?.alerts_in_app ?? true} weeklyEmail={prefs?.weekly_briefing_email ?? false} />
+          <NotificationPrefsForm alertsInApp={prefs?.alerts_in_app ?? true} weeklyEmail={prefs?.weekly_briefing_email ?? false} alertEmails={prefs?.alert_emails ?? false} emailOn={emailConfigured()} />
         </CardBody>
+      </Card>
+
+      <Card>
+        <CardHeader title="AI spending" description={`Claude has used about ${formatCurrencyCents(ai.spent)} of ${formatCurrencyCents(ai.cap)} this month. This is an estimate; the Anthropic Console shows the real bill.`} />
+        <CardBody>{isOwner ? <AiLimitForm limit={ai.cap} /> : <p className="text-sm text-ink-600">Only an Owner can change the limit.</p>}</CardBody>
       </Card>
 
       <RoleReference current={session.role} />

@@ -7,12 +7,12 @@ import { Notice } from "@/components/forms/fields";
 import { decideRecommendation, dismissAlert, runAnalysis } from "@/app/(app)/agents/actions";
 import { INITIAL_STATE } from "@/lib/action-state";
 
-export function RunAnalysisForm({ range, disabledReason }: { range: string; disabledReason?: string }) {
+export function RunAnalysisForm({ range }: { range: string }) {
   const [state, action, pending] = useActionState(runAnalysis, INITIAL_STATE);
   return (
     <form action={action} className="space-y-2">
       <input type="hidden" name="range" value={range} />
-      <Button type="submit" size="md" loading={pending} disabled={!!disabledReason} disabledReason={disabledReason}>
+      <Button type="submit" size="md" loading={pending}>
         <Play className="size-4" aria-hidden="true" />
         Run analysis
       </Button>

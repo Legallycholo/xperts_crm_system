@@ -12,19 +12,20 @@ import { weeklyBriefing } from "./weekly-briefing";
 
 type Supa = SupabaseClient<Database>;
 
-type Options = { companyId: string; userId: string | null; ds: Dataset; range: RangeKey; extra?: { agent: "crm_segmenter"; findings: Finding[] }[] };
+type SavedAgent = Exclude<AgentId, "anomaly_watcher">;
+type Options = { companyId: string; userId: string | null; ds: Dataset; range: RangeKey; extra?: { agent: SavedAgent; findings: Finding[] }[] };
 
-async function logRun(supabase: Supa, o: Options, agent: AgentId, output: Json): Promise<string | null> {
+async function logRun(supabase: Supa, o: Options, agent: AgentId, output: Json, model: string | null = null): Promise<string | null> {
   const { data } = await supabase
     .from("agent_runs")
-    .insert({ company_id: o.companyId, agent, triggered_by: o.userId, range_key: o.range, data_through: dataThroughIso(o.ds), model: null, input_summary: { range: o.range, isSample: o.ds.isSample, totalDays: o.ds.totalDays }, output })
+    .insert({ company_id: o.companyId, agent, triggered_by: o.userId, range_key: o.range, data_through: o.ds.isSample ? null : dataThroughIso(o.ds), model, input_summary: { range: o.range, isSample: o.ds.isSample, totalDays: o.ds.totalDays }, output })
     .select("id")
     .single();
   return data?.id ?? null;
 }
 
-async function storeFindings(supabase: Supa, o: Options, agent: Exclude<AgentId, "anomaly_watcher" | "ask_ai">, findings: Finding[]): Promise<number> {
-  const runId = await logRun(supabase, o, agent, { count: findings.length, findings: findings as unknown as Json });
+export async function storeFindings(supabase: Supa, o: Options, agent: SavedAgent, findings: Finding[], model: string | null = null): Promise<number> {
+  const runId = await logRun(supabase, o, agent, { count: findings.length, findings: findings as unknown as Json }, model);
   // The newest run replaces the previous suggestions that nobody acted on. Approved and dismissed ones stay as history.
   await supabase.from("recommendations").update({ status: "superseded" }).eq("company_id", o.companyId).eq("agent", agent).eq("status", "pending");
   if (findings.length === 0) return 0;
@@ -48,11 +49,14 @@ export async function storeAnomalies(supabase: Supa, o: Options): Promise<number
 /** Runs every agent on real data and saves what they found. Nothing here touches an ad account. */
 export async function runAllAgents(supabase: Supa, o: Options): Promise<{ recommendations: number; alerts: number }> {
   let recommendations = 0;
-  recommendations += await storeFindings(supabase, o, "budget_advisor", budgetAdvisor(o.ds, o.range));
-  recommendations += await storeFindings(supabase, o, "ads_analyst", adsAnalyst(o.ds, o.range));
-  recommendations += await storeFindings(supabase, o, "weekly_briefing", weeklyBriefing(o.ds));
+  // Sample numbers are never saved as advice. The other agents may still have real data to work with.
+  if (!o.ds.isSample) {
+    recommendations += await storeFindings(supabase, o, "budget_advisor", budgetAdvisor(o.ds, o.range));
+    recommendations += await storeFindings(supabase, o, "ads_analyst", adsAnalyst(o.ds, o.range));
+    recommendations += await storeFindings(supabase, o, "weekly_briefing", weeklyBriefing(o.ds));
+  }
   for (const e of o.extra ?? []) recommendations += await storeFindings(supabase, o, e.agent, e.findings);
-  const alerts = await storeAnomalies(supabase, o);
+  const alerts = o.ds.isSample ? 0 : await storeAnomalies(supabase, o);
   return { recommendations, alerts };
 }
 

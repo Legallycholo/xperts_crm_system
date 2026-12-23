@@ -1,6 +1,6 @@
-export type AgentId = "budget_advisor" | "ads_analyst" | "anomaly_watcher" | "weekly_briefing" | "crm_segmenter";
+export type AgentId = "budget_advisor" | "ads_analyst" | "anomaly_watcher" | "weekly_briefing" | "crm_segmenter" | "creative_analyst" | "channel_advisor" | "quarter_planner" | "lead_quality" | "strategist";
 
-export type FindingKind = "increase" | "hold" | "reduce" | "finding" | "segment" | "briefing";
+export type FindingKind = "increase" | "hold" | "reduce" | "finding" | "segment" | "briefing" | "plan";
 
 /** One thing an agent wants a person to look at. Every finding carries the figures it is based on. */
 export type Finding = {

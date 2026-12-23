@@ -7,6 +7,8 @@ import { PageHeader } from "@/components/ui/page-header";
 import { SampleBanner } from "@/components/ui/sample-banner";
 import { adsAnalyst } from "@/lib/agents/ads-analyst";
 import { budgetAdvisor } from "@/lib/agents/budget-advisor";
+import { creativeAnalyst } from "@/lib/agents/advisors";
+import { aiBudget } from "@/lib/agents/budget";
 import { AGENT_CATALOG } from "@/lib/agents/catalog";
 import { weeklyBriefing } from "@/lib/agents/weekly-briefing";
 import { canWrite, requireSession } from "@/lib/auth/guard";
@@ -14,12 +16,14 @@ import { dataThrough, dataThroughIso } from "@/lib/data/compute";
 import { getDataset } from "@/lib/data/load";
 import { parseRange } from "@/lib/data/ranges";
 import { hasAiKey } from "@/lib/env";
+import { loadFacebook } from "@/lib/facebook/load";
+import { formatCurrencyCents } from "@/lib/metrics";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "AI Agents" };
 
-const KIND_TONE = { increase: "good", reduce: "bad", hold: "neutral", finding: "brand", segment: "brand", briefing: "neutral" } as const;
-const KIND_LABEL = { increase: "Increase", reduce: "Reduce", hold: "Hold", finding: "Finding", segment: "Segment", briefing: "Briefing" } as const;
+const KIND_TONE = { increase: "good", reduce: "bad", hold: "neutral", finding: "brand", segment: "brand", briefing: "neutral", plan: "brand" } as const;
+const KIND_LABEL = { increase: "Increase", reduce: "Reduce", hold: "Hold", finding: "Finding", segment: "Segment", briefing: "Briefing", plan: "Plan" } as const;
 const SEVERITY_TONE = { critical: "bad", warning: "warn", info: "neutral" } as const;
 const agentName = (id: string) => AGENT_CATALOG.find((a) => a.id === id)?.name ?? id;
 const when = (iso: string) => new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
@@ -31,7 +35,7 @@ function RecList({ items, writer, preview }: { items: Rec[]; writer: boolean; pr
     <ul className="divide-y divide-line">
       {items.map((r) => (
         <li key={r.id} className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-start gap-3">
+          <div className="flex min-w-0 items-start gap-3 sm:flex-1">
             <Badge tone={KIND_TONE[r.kind as keyof typeof KIND_TONE] ?? "neutral"}>{KIND_LABEL[r.kind as keyof typeof KIND_LABEL] ?? r.kind}</Badge>
             <div>
               <p className="font-medium text-ink-900">{r.subject}</p>
@@ -53,11 +57,13 @@ export default async function AgentsPage({ searchParams }: { searchParams: Promi
   const ds = await getDataset();
   const supabase = await createClient();
 
-  const [pendingRes, decidedRes, alertRes, runRes] = await Promise.all([
+  const [pendingRes, decidedRes, alertRes, runRes, budget, fb] = await Promise.all([
     supabase.from("recommendations").select("id, agent, kind, subject, body, status, decided_at, created_at").eq("company_id", session.companyId).eq("status", "pending").order("created_at", { ascending: false }).limit(50),
     supabase.from("recommendations").select("id, agent, kind, subject, body, status, decided_at").eq("company_id", session.companyId).in("status", ["approved", "dismissed"]).order("decided_at", { ascending: false }).limit(10),
     supabase.from("alerts").select("id, severity, title, body, data_date, created_at").eq("company_id", session.companyId).is("dismissed_at", null).order("created_at", { ascending: false }).limit(20),
     supabase.from("agent_runs").select("agent, created_at, data_through").eq("company_id", session.companyId).neq("agent", "ask_ai").order("created_at", { ascending: false }).limit(60),
+    aiBudget(supabase, session.companyId),
+    ds.isSample ? loadFacebook(supabase, session.companyId, range) : null,
   ]);
 
   const pending = pendingRes.data ?? [];
@@ -70,10 +76,12 @@ export default async function AgentsPage({ searchParams }: { searchParams: Promi
   const latest = runRes.data?.[0];
 
   // Sample mode shows what the output looks like, computed on the sample numbers and never saved.
-  const preview: Rec[] = ds.isSample
+  const sampleOnly = ds.isSample && pending.length === 0;
+  const preview: Rec[] = sampleOnly
     ? [
         ...budgetAdvisor(ds, range).slice(0, 2).map((f, i) => ({ id: `pv-b${i}`, agent: "budget_advisor", kind: f.kind, subject: f.subject, body: f.body })),
         ...adsAnalyst(ds, range).slice(0, 1).map((f, i) => ({ id: `pv-a${i}`, agent: "ads_analyst", kind: f.kind, subject: f.subject, body: f.body })),
+        ...(fb?.isSample ? creativeAnalyst(fb.ads, "last 30 days").slice(0, 2) : []).map((f, i) => ({ id: `pv-c${i}`, agent: "creative_analyst", kind: f.kind, subject: f.subject, body: f.body })),
         ...weeklyBriefing(ds).slice(0, 1).map((f, i) => ({ id: `pv-w${i}`, agent: "weekly_briefing", kind: f.kind, subject: f.subject, body: f.body })),
       ]
     : [];
@@ -88,11 +96,11 @@ export default async function AgentsPage({ searchParams }: { searchParams: Promi
           <div className="space-y-1">
             <p className="font-semibold text-ink-900">{latest ? `Last analysis ${when(latest.created_at)}` : "No analysis has run yet"}</p>
             <p className="text-sm text-ink-600">
-              Reading data through {dataThroughIso(ds)}. Approving a suggestion records your decision here. It does not change your Google Ads account.
+              {ds.isSample ? "" : `Reading data through ${dataThroughIso(ds)}. `}Approving a suggestion records your decision here. It does not change your ad accounts.
             </p>
-            <p className="text-sm text-ink-600">{hasAiKey() ? "Ask AI answers use Claude with read-only tools." : "Ask AI uses built-in rules. Add an Anthropic key to get Claude answers."}</p>
+            <p className="text-sm text-ink-600">{!hasAiKey() ? "Built-in rules only. Add an Anthropic key to get Claude answers." : budget.cap === 0 ? "Claude is turned off in Settings. Built-in rules answer instead." : `Claude used about ${formatCurrencyCents(budget.spent)} of the ${formatCurrencyCents(budget.cap)} limit this month.`}</p>
           </div>
-          {writer ? <RunAnalysisForm range={range} disabledReason={ds.isSample ? "Connect Google or import a report first" : undefined} /> : <p className="text-sm text-ink-600">Your role can read results but not run agents.</p>}
+          {writer ? <RunAnalysisForm range={range} /> : <p className="text-sm text-ink-600">Your role can read results but not run agents.</p>}
         </CardBody>
       </Card>
 
@@ -133,9 +141,9 @@ export default async function AgentsPage({ searchParams }: { searchParams: Promi
       )}
 
       <Card>
-        <CardHeader title="Suggestions waiting for a decision" description={ds.isSample ? "Preview computed on sample data. Not saved." : "Each one cites its figures. Newer analyses replace undecided suggestions."} />
+        <CardHeader title="Suggestions waiting for a decision" description={sampleOnly ? "Preview computed on sample data. Not saved." : "Each one cites its figures. Newer analyses replace undecided suggestions."} />
         <CardBody>
-          {ds.isSample ? (
+          {sampleOnly ? (
             <RecList items={preview} writer={false} preview />
           ) : actionable.length === 0 ? (
             <EmptyState title="Nothing waiting">{latest ? "The last analysis found nothing that needs a decision." : "Run an analysis to get suggestions."}</EmptyState>

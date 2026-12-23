@@ -47,7 +47,8 @@ export type Database = {
       sync_runs: Tbl<{ id: Id; company_id: Id; provider: string; started_at: Ts; finished_at: Ts | null; status: string; rows_written: number; error: string | null }, "id" | "started_at" | "finished_at" | "status" | "rows_written" | "error">;
       agent_runs: Tbl<{ id: Id; company_id: Id; agent: string; status: string; triggered_by: Id | null; range_key: string | null; data_through: Day | null; model: string | null; input_summary: Json; output: Json; error: string | null; created_at: Ts }, "id" | "status" | "triggered_by" | "range_key" | "data_through" | "model" | "input_summary" | "output" | "error" | "created_at">;
       recommendations: Tbl<{ id: Id; company_id: Id; run_id: Id | null; agent: string; kind: string; subject: string; body: string; figures: Json; status: string; decided_by: Id | null; decided_at: Ts | null; created_at: Ts }, "id" | "run_id" | "figures" | "status" | "decided_by" | "decided_at" | "created_at">;
-      alerts: Tbl<{ id: Id; company_id: Id; dedupe_key: string; severity: string; title: string; body: string; metric: string | null; data_date: Day | null; dismissed_at: Ts | null; dismissed_by: Id | null; created_at: Ts }, "id" | "metric" | "data_date" | "dismissed_at" | "dismissed_by" | "created_at">;
+      alerts: Tbl<{ id: Id; company_id: Id; dedupe_key: string; severity: string; title: string; body: string; metric: string | null; data_date: Day | null; dismissed_at: Ts | null; dismissed_by: Id | null; created_at: Ts; emailed_at: Ts | null }, "id" | "metric" | "data_date" | "dismissed_at" | "dismissed_by" | "created_at" | "emailed_at">;
+      ai_usage: Tbl<{ id: number; company_id: Id; user_id: Id | null; agent: string; model: string; input_tokens: number; output_tokens: number; cost_usd: number; created_at: Ts }, "id" | "user_id" | "created_at">;
       contacts: Tbl<{ id: Id; company_id: Id; source: string; stage: string; lifetime_value: number; last_activity_at: Ts | null; created_by: Id | null; created_at: Ts }, "id" | "source" | "stage" | "lifetime_value" | "last_activity_at" | "created_by" | "created_at">;
       contact_pii: Tbl<{ contact_id: Id; company_id: Id; full_name: string; email: string | null; phone: string | null; message: string | null; click_id: string | null }, "email" | "phone" | "message" | "click_id">;
       contact_events: Tbl<{ id: Id; company_id: Id; contact_id: Id; event_type: string; occurred_at: Ts; value: number; note: string | null }, "id" | "occurred_at" | "value" | "note">;
@@ -56,7 +57,7 @@ export type Database = {
       flows: Tbl<{ id: Id; company_id: Id; name: string; segment_id: Id | null; steps: Json; status: string; created_by: Id | null; created_at: Ts }, "id" | "segment_id" | "steps" | "status" | "created_by" | "created_at">;
       company_join_settings: Tbl<{ company_id: Id; join_code: string; accepts_requests: boolean }, "join_code" | "accepts_requests">;
       access_requests: Tbl<{ id: Id; company_id: Id; user_id: Id; email: string; full_name: string | null; message: string | null; status: AccessRequestStatus; decided_by: Id | null; decided_at: Ts | null; created_at: Ts }, "id" | "full_name" | "message" | "status" | "decided_by" | "decided_at" | "created_at">;
-      notification_prefs: Tbl<{ company_id: Id; user_id: Id; alerts_in_app: boolean; weekly_briefing_email: boolean }, "alerts_in_app" | "weekly_briefing_email">;
+      notification_prefs: Tbl<{ company_id: Id; user_id: Id; alerts_in_app: boolean; weekly_briefing_email: boolean; alert_emails: boolean; last_briefing_on: Day | null }, "alerts_in_app" | "weekly_briefing_email" | "alert_emails" | "last_briefing_on">;
       audit_log: {
         Row: { action: string; actor_id: string | null; company_id: string; created_at: string; details: NonNullable<Json>; entity: string; entity_id: string | null; id: number };
         ComputedFields: never;
@@ -65,10 +66,10 @@ export type Database = {
         Relationships: [{ foreignKeyName: "audit_log_company_id_fkey"; columns: ["company_id"]; isOneToOne: false; referencedRelation: "companies"; referencedColumns: ["id"] }];
       };
       companies: {
-        Row: { created_at: string; created_by: string | null; currency: string; id: string; name: string; timezone: string };
+        Row: { created_at: string; created_by: string | null; currency: string; id: string; name: string; timezone: string; ai_monthly_cap: number };
         ComputedFields: never;
-        Insert: { created_at?: string; created_by?: string | null; currency?: string; id?: string; name: string; timezone?: string };
-        Update: { created_at?: string; created_by?: string | null; currency?: string; id?: string; name?: string; timezone?: string };
+        Insert: { created_at?: string; created_by?: string | null; currency?: string; id?: string; name: string; timezone?: string; ai_monthly_cap?: number };
+        Update: { created_at?: string; created_by?: string | null; currency?: string; id?: string; name?: string; timezone?: string; ai_monthly_cap?: number };
         Relationships: [];
       };
       invitations: {
@@ -100,6 +101,8 @@ export type Database = {
       meta_ad_totals: { Args: { p_company: string; p_from: string; p_to: string }; Returns: ({ ad_id: Id } & MetaTotals)[] };
       meta_trend: { Args: { p_company: string; p_from: string; p_to: string }; Returns: { stat_date: Day; spend: number; leads: number }[] };
       meta_breakdown: { Args: { p_company: string; p_from: string; p_to: string }; Returns: { dimension: string; value: string; spend: number; impressions: number; link_clicks: number; leads: number }[] };
+      ai_budget: { Args: { p_company: string }; Returns: { cap: number; spent: number; analyses_today: number }[] };
+      lead_quality: { Args: { p_company: string; p_from: string; p_to: string }; Returns: { source: string; contacts: number; paying: number; income: number }[] };
       lead_totals: { Args: { p_company: string; p_from: string; p_to: string }; Returns: { source: string; kind: string; label: string; campaign_id: Id | null; campaign: string | null; leads: number }[] };
       lead_trend: { Args: { p_company: string; p_from: string; p_to: string }; Returns: { stat_date: Day; source: string; leads: number }[] };
       intake_lead: { Args: { p_key_hash: string; p_name: string; p_email: string | null; p_phone: string | null; p_message: string | null; p_source: string; p_click_id: string | null; p_note: string | null }; Returns: string };
