@@ -4,7 +4,7 @@ import { Pencil, Plus, Trash2 } from "lucide-react";
 import { FormSheet } from "@/components/forms/form-sheet";
 import { SelectField, TextField } from "@/components/forms/fields";
 import { COST_CATEGORIES, PAYMENT_METHODS } from "@/lib/finance/categories";
-import { addExpense, addRevenue, deleteBudget, deleteExpense, deleteRevenue, saveBudget } from "@/app/(app)/money/actions";
+import { addExpense, addRevenue, deleteBudget, deleteExpense, deleteRevenue, saveBudget, keepEntry, linkPayment } from "@/app/(app)/money/actions";
 
 export function BudgetEditor({
   period,
@@ -140,6 +140,32 @@ export function DeleteRevenueButton({ id, summary }: { id: string; summary: stri
     <FormSheet action={deleteRevenue} title="Delete this entry?" submitLabel="Delete entry" destructive triggerVariant="ghost" triggerLabel={`Delete revenue ${summary}`} trigger={<Trash2 className="size-4" aria-hidden="true" />}>
       <input type="hidden" name="id" value={id} />
       <p className="text-sm text-ink-600">{summary}. This cannot be undone.</p>
+    </FormSheet>
+  );
+}
+
+export function LinkPaymentButton({ id, summary, contactId, contacts }: { id: string; summary: string; contactId: string | null; contacts: { id: string; name: string }[] }) {
+  return (
+    <FormSheet action={linkPayment} title="Whose payment was this?" submitLabel="Save" triggerVariant="ghost" triggerLabel={`Choose the customer for ${summary}`} trigger={contactId ? "Change" : "Link"}>
+      <input type="hidden" name="id" value={id} />
+      <p className="text-sm text-ink-600">{summary}</p>
+      <SelectField id={`link-${id}`} name="contact" label="Customer" defaultValue={contactId ?? ""}>
+        <option value="">No customer</option>
+        {contacts.map((c) => (
+          <option key={c.id} value={c.id}>
+            {c.name}
+          </option>
+        ))}
+      </SelectField>
+    </FormSheet>
+  );
+}
+
+export function KeepEntryButton({ id, summary }: { id: string; summary: string }) {
+  return (
+    <FormSheet action={keepEntry} title="Keep both?" submitLabel="Keep both" triggerVariant="ghost" triggerLabel={`Keep ${summary}`} trigger="Keep">
+      <input type="hidden" name="id" value={id} />
+      <p className="text-sm text-ink-600">{summary} stays in your totals as separate money, and this warning goes away.</p>
     </FormSheet>
   );
 }

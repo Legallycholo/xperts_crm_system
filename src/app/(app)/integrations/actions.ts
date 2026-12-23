@@ -3,8 +3,11 @@
 import { revalidatePath } from "next/cache";
 import type { ActionState } from "@/lib/action-state";
 import { NOT_ALLOWED_OWNER, NOT_ALLOWED_WRITE, canWrite, requireSession } from "@/lib/auth/guard";
-import { hasServiceKey } from "@/lib/env";
-import { accountChoices, syncIntegration } from "@/lib/google/sync";
+import { hasServiceKey, stripeReady } from "@/lib/env";
+import { accountChoices } from "@/lib/google/sync";
+import { StripeError, keyMode } from "@/lib/stripe/client";
+import { listTransactions, packSecret, readSecret } from "@/lib/stripe/sync";
+import { syncIntegration } from "@/lib/sync";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isUuid } from "@/lib/validate";
 import { decodeBytes } from "@/lib/import/csv";
@@ -174,7 +177,7 @@ export async function syncNow(_prev: ActionState, formData: FormData): Promise<A
 
   const result = await syncIntegration(createAdminClient(), integration.id);
   revalidatePath("/", "layout");
-  return result.ok ? { ok: true, message: `Synced ${result.rows} rows.` } : { error: result.error ?? "The sync did not finish." };
+  return result.ok ? { ok: true, message: `Synced ${result.rows} rows.${result.more ? " There is more history to read: press Sync now again, or it continues tomorrow." : ""}` } : { error: result.error ?? "The sync did not finish." };
 }
 
 export async function selectAccount(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -211,4 +214,79 @@ export async function disconnectIntegration(_prev: ActionState, formData: FormDa
   if (error) return { error: "We could not disconnect. Please try again." };
   revalidatePath("/integrations");
   return { ok: true };
+}
+
+// ---- Stripe (read only) ---------------------------------------------------------
+
+/** Check a restricted key with a harmless read, then store it encrypted. The key is never shown again. */
+export async function connectStripe(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const session = await requireSession();
+  if (session.role !== "owner") return NOT_ALLOWED_OWNER;
+  if (!stripeReady()) return { error: "Stripe is not set up on this server yet. An administrator needs to add the server keys." };
+
+  const key = String(formData.get("key") ?? "").trim();
+  const mode = keyMode(key);
+  if (!mode) return { error: "Enter a restricted key. It starts with rk_live_ or rk_test_. A full secret key (sk_) is not accepted, because it could move money." };
+  try {
+    await listTransactions(key, Math.floor(Date.now() / 1000) - 30 * 86_400, null);
+  } catch (e) {
+    return { error: e instanceof StripeError ? e.message : "We could not reach Stripe. Please try again." };
+  }
+
+  const admin = createAdminClient();
+  const { data: existing } = await admin.from("integrations").select("id, test_mode").eq("company_id", session.companyId).eq("provider", "stripe").maybeSingle();
+  const testMode = mode === "test";
+  const sameMode = existing?.test_mode === testMode;
+  // A new key for the same mode keeps the webhook secret; switching between test and live starts clean.
+  const webhookSecret = existing && sameMode ? ((await readSecret(admin, existing.id).catch(() => null))?.webhookSecret ?? null) : null;
+
+  const { data: saved, error } = await admin
+    .from("integrations")
+    .upsert(
+      {
+        company_id: session.companyId,
+        provider: "stripe",
+        status: "connected",
+        external_account_id: mode,
+        external_account_name: testMode ? "Stripe test mode" : "Stripe",
+        test_mode: testMode,
+        webhook_ready: Boolean(webhookSecret),
+        last_error: null,
+        ...(sameMode ? {} : { backfill_done: false, sync_cursor: null, last_sync_at: null }),
+      },
+      { onConflict: "company_id,provider" },
+    )
+    .select("id")
+    .single();
+  if (error || !saved) return { error: "We could not save the connection. Please try again." };
+  const { error: secretError } = await admin.from("integration_secrets").upsert({ integration_id: saved.id, secret_enc: packSecret({ key, webhookSecret }), updated_at: new Date().toISOString() });
+  if (secretError) {
+    if (!existing) await admin.from("integrations").delete().eq("id", saved.id);
+    return { error: "We could not save the key. Please try again." };
+  }
+  // Practice payments have no use once the real account is connected.
+  if (!testMode) await admin.from("payments").delete().eq("company_id", session.companyId).eq("livemode", false);
+  revalidatePath("/integrations");
+  return { ok: true, message: "Stripe is connected. Press Sync now to read your payments." };
+}
+
+export async function saveStripeWebhook(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const session = await requireSession();
+  if (session.role !== "owner") return NOT_ALLOWED_OWNER;
+  const integration = await ownIntegration(session.companyId, formData.get("id"));
+  if (!integration || integration.provider !== "stripe" || !stripeReady()) return { error: "We could not find that connection." };
+  const webhookSecret = String(formData.get("secret") ?? "").trim();
+  if (!/^whsec_[A-Za-z0-9+/=_-]{16,200}$/.test(webhookSecret)) return { error: "Enter the signing secret. It starts with whsec_." };
+
+  const admin = createAdminClient();
+  try {
+    const { key } = await readSecret(admin, integration.id);
+    const { error } = await admin.from("integration_secrets").update({ secret_enc: packSecret({ key, webhookSecret }), updated_at: new Date().toISOString() }).eq("integration_id", integration.id);
+    if (error) throw new Error(error.message);
+    await admin.from("integrations").update({ webhook_ready: true }).eq("id", integration.id);
+  } catch {
+    return { error: "We could not save the signing secret. Please try again." };
+  }
+  revalidatePath("/integrations");
+  return { ok: true, message: "Live updates are on." };
 }

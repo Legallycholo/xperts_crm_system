@@ -16,6 +16,7 @@ export async function financeLines(supabase: Supa, companyId: string, span: Date
 /** Has this company recorded or synced any money at all? Until then the pages show labelled sample numbers. */
 export async function hasFinanceData(supabase: Supa, companyId: string): Promise<boolean> {
   const found = await Promise.all([
+    supabase.from("payments").select("id").eq("company_id", companyId).eq("livemode", true).limit(1),
     supabase.from("revenue_entries").select("id").eq("company_id", companyId).limit(1),
     supabase.from("expenses").select("id").eq("company_id", companyId).limit(1),
     supabase.from("ad_daily_stats").select("campaign_id").eq("company_id", companyId).limit(1),
@@ -36,11 +37,12 @@ export async function loadFinance(session: AppSession, period: Period) {
 
   const span = spanSoFar(period, today);
   const months = monthsBack(span.end, 12);
-  const [now, before, yearAgo, trend] = await Promise.all([
+  const [now, before, yearAgo, trend, duplicates] = await Promise.all([
     read(span),
     read(matchingSpan(period, shiftPeriod(period, -1), today)),
     read(matchingSpan(period, lastYear(period), today)),
     read({ start: months[0], end: span.end }),
+    isSample ? null : supabase.rpc("finance_possible_duplicates", { p_company: session.companyId }),
   ]);
   // A comparison with a period nobody recorded anything in would read as endless growth, so it is left out.
   return {
@@ -53,6 +55,7 @@ export async function loadFinance(session: AppSession, period: Period) {
     current: summarize(now),
     previous: before.length ? summarize(before) : null,
     yearAgo: yearAgo.length ? summarize(yearAgo) : null,
+    possibleDuplicates: duplicates?.data?.length ?? 0,
     trend: monthlyTrend(trend, months),
   };
 }

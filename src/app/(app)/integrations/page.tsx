@@ -3,13 +3,15 @@ import { Plug } from "lucide-react";
 import { Can } from "@/components/can";
 import { AccountPicker, DisconnectButton, SyncButton } from "@/components/integrations/connection-controls";
 import { ImportForm } from "@/components/integrations/import-form";
+import { StripeCard } from "@/components/integrations/stripe-card";
 import { Badge } from "@/components/ui/badge";
 import { buttonStyles } from "@/components/ui/button-styles";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { DataTable } from "@/components/ui/data-table";
 import { PageHeader } from "@/components/ui/page-header";
-import { requireSession } from "@/lib/auth/guard";
-import { googleReady, hasServiceKey, missingForGoogle } from "@/lib/env";
+import { canWrite, requireSession } from "@/lib/auth/guard";
+import { siteOrigin } from "@/lib/site-origin";
+import { googleReady, hasServiceKey, missingForGoogle, missingForStripe } from "@/lib/env";
 import { accountChoices } from "@/lib/google/sync";
 import { IMPORT_KINDS } from "@/lib/import/schemas";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -22,6 +24,8 @@ const PROVIDERS = [
   { id: "ga4" as const, name: "Google Analytics 4", detail: "Traffic, sources, landing pages and conversions.", accountLabel: "GA4 property" },
   { id: "google_ads" as const, name: "Google Ads", detail: "Spend, clicks, campaigns, devices and locations.", accountLabel: "Google Ads account" },
 ];
+
+const SOURCE_NAMES: Record<string, string> = { ga4: "Google Analytics", google_ads: "Google Ads", stripe: "Stripe", meta_ads: "Facebook ads" };
 
 const NOTICES: Record<string, string> = {
   not_configured: "Google connections are not set up on this server yet.",
@@ -40,10 +44,11 @@ export default async function IntegrationsPage({ searchParams }: { searchParams:
   const session = await requireSession();
   const supabase = await createClient();
   const [{ data: integrations }, { data: runs }] = await Promise.all([
-    supabase.from("integrations").select("id, provider, status, external_account_id, external_account_name, last_sync_at, last_error").eq("company_id", session.companyId),
+    supabase.from("integrations").select("id, provider, status, external_account_id, external_account_name, last_sync_at, last_error, test_mode, webhook_ready, backfill_done").eq("company_id", session.companyId),
     supabase.from("sync_runs").select("id, provider, started_at, status, rows_written, error").eq("company_id", session.companyId).order("started_at", { ascending: false }).limit(10),
   ]);
   const isOwner = session.role === "owner";
+  const stripe = (integrations ?? []).find((i) => i.provider === "stripe");
 
   // Newly connected accounts need a choice of property / customer; the list comes from Google using the stored token.
   const choices = new Map<string, { id: string; name: string }[]>();
@@ -61,7 +66,7 @@ export default async function IntegrationsPage({ searchParams }: { searchParams:
 
   return (
     <>
-      <PageHeader title="Integrations" description="Connect Google, or import files. We only ask for read-only access." />
+      <PageHeader title="Integrations" description="Connect your accounts, or import files. The app only reads, it never changes anything in them." />
       {sp.error && (
         <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
           {NOTICES[sp.error] ?? "Something went wrong."}
@@ -69,7 +74,7 @@ export default async function IntegrationsPage({ searchParams }: { searchParams:
       )}
       {sp.connected && <p className="rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-900">Connected. Choose the account to read below, then sync.</p>}
 
-      <section aria-label="Google connections" className="grid gap-4 md:grid-cols-2">
+      <section aria-label="Connections" className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {PROVIDERS.map((p) => {
           const row = (integrations ?? []).find((i) => i.provider === p.id);
           const ready = googleReady(p.id);
@@ -123,6 +128,7 @@ export default async function IntegrationsPage({ searchParams }: { searchParams:
             </Card>
           );
         })}
+        <StripeCard row={stripe} isOwner={isOwner} canSync={canWrite(session)} missing={missingForStripe()} webhookUrl={stripe ? `${await siteOrigin()}/api/stripe/webhook/${stripe.id}` : ""} lastSync={when(stripe?.last_sync_at ?? null)} />
       </section>
 
       <Card>
@@ -143,7 +149,7 @@ export default async function IntegrationsPage({ searchParams }: { searchParams:
               rows={runs ?? []}
               rowKey={(r) => r.id}
               columns={[
-                { header: "Source", primary: true, cell: (r) => (r.provider === "ga4" ? "Google Analytics" : r.provider === "google_ads" ? "Google Ads" : "File import") },
+                { header: "Source", primary: true, cell: (r) => ((SOURCE_NAMES[r.provider] ?? "File import")) },
                 { header: "Started", cell: (r) => when(r.started_at) },
                 { header: "Status", cell: (r) => <Badge tone={r.status === "success" ? "good" : r.status === "error" ? "bad" : "neutral"}>{r.status === "success" ? "Done" : r.status === "error" ? "Failed" : "Running"}</Badge> },
                 { header: "Rows", align: "right", cell: (r) => r.rows_written },

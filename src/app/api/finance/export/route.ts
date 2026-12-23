@@ -3,7 +3,7 @@ import { getSessionState } from "@/lib/auth/session";
 import { INCOME_LABELS } from "@/lib/finance/categories";
 import { toCsv } from "@/lib/finance/csv";
 import { financeLines } from "@/lib/finance/load";
-import { parsePeriod, todayIn } from "@/lib/finance/periods";
+import { addDays, parsePeriod, todayIn } from "@/lib/finance/periods";
 import { summarize } from "@/lib/finance/summary";
 import { createClient } from "@/lib/supabase/server";
 
@@ -29,8 +29,9 @@ export async function GET(request: NextRequest) {
   const period = parsePeriod(request.nextUrl.searchParams.get("period") ?? undefined, todayIn(session.timeZone));
   const supabase = await createClient();
 
-  const [income, costs, lines] = await Promise.all([
+  const [income, stripe, costs, lines] = await Promise.all([
     readAll((a, b) => supabase.from("revenue_entries").select("earned_on, source, method, amount, note").eq("company_id", session.companyId).gte("earned_on", period.start).lte("earned_on", period.end).order("earned_on").order("id").range(a, b)),
+    readAll((a, b) => supabase.from("payments").select("paid_at, kind, amount, fee, currency, livemode, stripe_id").eq("company_id", session.companyId).gte("paid_at", addDays(period.start, -1)).lt("paid_at", addDays(period.end, 2)).order("paid_at").order("id").range(a, b)),
     readAll((a, b) => supabase.from("expenses").select("spent_on, category, vendor, amount, note").eq("company_id", session.companyId).gte("spent_on", period.start).lte("spent_on", period.end).order("spent_on").order("id").range(a, b)),
     financeLines(supabase, session.companyId, period),
   ]);
@@ -39,6 +40,14 @@ export async function GET(request: NextRequest) {
 
   const rows: (string | number)[][] = [["Date", "Type", "Category or method", "Name", "Amount (USD)", "Counted in profit", "Note"]];
   for (const r of income) rows.push([r.earned_on, "Money in", INCOME_LABELS[r.method] ?? r.method, r.source, Number(r.amount), "Yes", r.note ?? ""]);
+  for (const r of stripe) {
+    const day = todayIn(session.timeZone, new Date(r.paid_at));
+    if (day < period.start || day > period.end) continue;
+    const counted = !r.livemode ? "No, test mode" : r.currency !== "usd" ? `No, ${r.currency.toUpperCase()}` : "Yes";
+    if (r.kind === "fee") rows.push([day, "Cost", "Stripe fees", r.stripe_id, Number(r.amount), counted, ""]);
+    else rows.push([day, "Money in", "Stripe", `${r.kind} ${r.stripe_id}`, Number(r.amount), counted, ""]);
+    if (Number(r.fee)) rows.push([day, "Cost", "Stripe fees", r.stripe_id, -Number(r.fee), counted, ""]);
+  }
   for (const r of costs) {
     const inAccount = accountMonths.has(`${r.spent_on.slice(0, 7)}-01|${r.category.toLowerCase()}`);
     rows.push([r.spent_on, "Cost", r.category, r.vendor, -Number(r.amount), inAccount ? "No, reported by the ad account" : "Yes", r.note ?? ""]);

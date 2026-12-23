@@ -1,7 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { hasServiceKey } from "@/lib/env";
-import { syncIntegration } from "@/lib/google/sync";
+import { syncIntegration } from "@/lib/sync";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 function authorized(request: NextRequest): boolean {
@@ -13,13 +13,14 @@ function authorized(request: NextRequest): boolean {
   return given.length === expected.length && timingSafeEqual(given, expected);
 }
 
-/** Daily scheduled sync of every connected Google account. Vercel Cron sends `Authorization: Bearer $CRON_SECRET`. */
+/** Daily scheduled sync of every connected account. Vercel Cron sends `Authorization: Bearer $CRON_SECRET`. */
 export async function GET(request: NextRequest) {
   if (!authorized(request)) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   if (!hasServiceKey()) return NextResponse.json({ error: "SUPABASE_SECRET_KEY is not set" }, { status: 503 });
 
   const admin = createAdminClient();
-  const { data: integrations } = await admin.from("integrations").select("id, company_id").eq("status", "connected").not("external_account_id", "is", null);
+  // "error" is retried: a passing outage must not stop syncing for good. Only "needs_reauth" waits for a person.
+  const { data: integrations } = await admin.from("integrations").select("id, company_id").in("status", ["connected", "error"]).not("external_account_id", "is", null);
   const results: { id: string; ok: boolean; rows: number }[] = [];
   for (const i of integrations ?? []) {
     const r = await syncIntegration(admin, i.id);

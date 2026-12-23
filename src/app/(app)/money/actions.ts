@@ -135,3 +135,32 @@ export async function deleteRevenue(_prev: ActionState, formData: FormData): Pro
   refresh();
   return { ok: true };
 }
+
+/** Say whose Stripe payment this was. Refunds of the same charge follow it. An empty choice removes the link. */
+export async function linkPayment(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const session = await requireSession();
+  if (!canWrite(session)) return NOT_ALLOWED_WRITE;
+  const id = formData.get("id");
+  const contact = formData.get("contact") || null;
+  if (!isUuid(id) || (contact !== null && !isUuid(contact))) return { error: "Choose a customer." };
+  const supabase = await createClient();
+  const link = { contact_id: contact, contact_link: "manual" };
+  const { data, error } = await supabase.from("payments").update(link).eq("id", id).eq("company_id", session.companyId).select("charge_id");
+  if (error || !data?.length) return { error: "We could not save that. Please try again." };
+  if (data[0].charge_id) await supabase.from("payments").update(link).eq("company_id", session.companyId).eq("charge_id", data[0].charge_id);
+  refresh();
+  return { ok: true, message: contact ? "Payment linked" : "Link removed" };
+}
+
+/** "This is different money": stop warning about this entry. */
+export async function keepEntry(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const session = await requireSession();
+  if (!canWrite(session)) return NOT_ALLOWED_WRITE;
+  const id = formData.get("id");
+  if (!isUuid(id)) return { error: "We could not find that entry." };
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("revenue_entries").update({ duplicate_checked: true }).eq("id", id).eq("company_id", session.companyId).select("id");
+  if (error || !data?.length) return { error: "We could not save that. Please try again." };
+  refresh();
+  return { ok: true, message: "Kept as separate money" };
+}

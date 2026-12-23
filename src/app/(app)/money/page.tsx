@@ -3,6 +3,7 @@ import Link from "next/link";
 import { AddExpenseButton, AddRevenueButton } from "@/components/money/money-forms";
 import { Budgets, Costs, MoneyIn } from "@/components/money/lists";
 import { MoneyOverview } from "@/components/money/overview";
+import { PossibleDuplicates, StripePayments } from "@/components/money/stripe-payments";
 import { PeriodPicker } from "@/components/money/period-picker";
 import { Can } from "@/components/can";
 import { LinkSegmented } from "@/components/ui/link-segmented";
@@ -45,7 +46,13 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
       )}
       <SubTabPanel key={tab}>
         {tab === "overview" && <Overview session={session} period={period} />}
-        {tab === "in" && <MoneyIn session={session} period={period} today={today} />}
+        {tab === "in" && (
+          <>
+            <PossibleDuplicates session={session} />
+            <StripePayments session={session} period={period} />
+            <MoneyIn session={session} period={period} today={today} />
+          </>
+        )}
         {tab === "costs" && <Costs session={session} period={period} today={today} />}
         {tab === "budgets" && <Budgets session={session} period={period} span={spanSoFar(period, today)} running={isRunning(period, today)} />}
       </SubTabPanel>

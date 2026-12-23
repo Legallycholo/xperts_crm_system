@@ -69,7 +69,7 @@ export function DisconnectButton({ id, name }: { id: string; name: string }) {
   return (
     <FormSheet action={disconnectIntegration} title={`Disconnect ${name}?`} submitLabel="Disconnect" destructive triggerVariant="ghost" triggerLabel={`Disconnect ${name}`} trigger={<><Unplug className="size-4" aria-hidden="true" />Disconnect</>}>
       <input type="hidden" name="id" value={id} />
-      <p className="text-sm text-ink-600">Syncing stops and the saved Google sign-in is deleted. Numbers already pulled into the app stay.</p>
+      <p className="text-sm text-ink-600">Syncing stops and the saved access is deleted. Numbers already pulled into the app stay.</p>
     </FormSheet>
   );
 }

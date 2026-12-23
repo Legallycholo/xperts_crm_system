@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { AlertTriangle, Download } from "lucide-react";
 import { BarList } from "@/components/charts/bar-list";
 import { ProfitChart } from "@/components/charts/profit-chart";
@@ -39,6 +40,14 @@ export function MoneyOverview({ view, period }: { view: FinanceView; period: Per
       </section>
 
       {c.income > 0 && !c.hasCosts && <Note>No costs are recorded for {period.label}, so profit only shows the money that came in. Add labor, supplies, fuel and other costs to see the real number.</Note>}
+      {view.possibleDuplicates > 0 && (
+        <Note>
+          {view.possibleDuplicates} hand-entered {view.possibleDuplicates === 1 ? "payment looks" : "payments look"} like money Stripe already counts.{" "}
+          <Link href={`/money?period=${period.key}&tab=in`} className="font-medium underline underline-offset-2">
+            Review
+          </Link>
+        </Note>
+      )}
       {c.notCounted.map((n) => (
         <Note key={n.label}>
           {formatCurrency(n.amount)} of typed-in {n.label} bills is not added to costs, because the ad account already reports that month&apos;s spend.

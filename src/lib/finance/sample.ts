@@ -3,7 +3,7 @@ import { spanDays, type DateSpan } from "./periods";
 
 /** Illustrative pressure-washing year (spring and summer peaks, quiet winter), shown only until something real is recorded. */
 const SEASON = [0.45, 0.5, 0.8, 1.15, 1.35, 1.4, 1.3, 1.2, 1.05, 0.9, 0.65, 0.5];
-const INCOME: [string, number][] = [["cash", 3200], ["check", 5400], ["other", 14800]];
+const INCOME: [string, number][] = [["cash", 3200], ["check", 5400], ["stripe", 15300]];
 const COSTS: [string, number, number][] = [
   // label, fixed per month, part that follows the season
   ["Labor", 2200, 5200],
@@ -13,6 +13,7 @@ const COSTS: [string, number, number][] = [
   ["Insurance and licenses", 480, 0],
   ["Software and phone", 210, 0],
   ["Other marketing", 300, 150],
+  ["Stripe fees", 0, 450],
 ];
 
 export function sampleLines(span: DateSpan): FinanceLine[] {
