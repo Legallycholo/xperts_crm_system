@@ -8,6 +8,8 @@ import { accountChoices } from "@/lib/google/sync";
 import { StripeError, keyMode } from "@/lib/stripe/client";
 import { listTransactions, packSecret, readSecret } from "@/lib/stripe/sync";
 import { syncIntegration } from "@/lib/sync";
+import { hashIntakeKey, newIntakeKey } from "@/lib/leads/intake";
+import { siteOrigin } from "@/lib/site-origin";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isUuid } from "@/lib/validate";
 import { decodeBytes } from "@/lib/import/csv";
@@ -289,4 +291,20 @@ export async function saveStripeWebhook(_prev: ActionState, formData: FormData):
   }
   revalidatePath("/integrations");
   return { ok: true, message: "Live updates are on." };
+}
+
+// ---- Website form ---------------------------------------------------------------
+
+export type IntakeState = ActionState & { url?: string; key?: string };
+
+/** Make a new secret key for the website form. It is shown once; only its hash is stored. An older key stops working. */
+export async function createIntakeKey(): Promise<IntakeState> {
+  const session = await requireSession();
+  if (session.role !== "owner") return NOT_ALLOWED_OWNER;
+  if (!hasServiceKey()) return { error: "This is not set up on this server yet. An administrator needs to add SUPABASE_SECRET_KEY." };
+  const key = newIntakeKey();
+  const { error } = await createAdminClient().from("lead_intake").upsert({ company_id: session.companyId, key_hash: hashIntakeKey(key), created_at: new Date().toISOString(), last_lead_at: null });
+  if (error) return { error: "We could not create the key. Please try again." };
+  revalidatePath("/integrations");
+  return { ok: true, url: `${await siteOrigin()}/api/leads/intake`, key };
 }

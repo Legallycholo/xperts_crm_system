@@ -21,6 +21,8 @@ import {
   roas,
 } from "@/lib/metrics";
 import { accountSummary, analyticsSummary, campaignSummaries, conversionFunnel, dailySeries, dataThrough, deviceSplit, landingPages, locationSplit, sourceBreakdown } from "@/lib/data/compute";
+import { LeadsView } from "@/components/leads/leads-view";
+import { requireSession } from "@/lib/auth/guard";
 import { getDataset } from "@/lib/data/load";
 import { parseRange, type RangeKey } from "@/lib/data/ranges";
 import type { Dataset, SplitRow } from "@/lib/data/types";
@@ -34,11 +36,12 @@ type Props = { searchParams: Promise<{ range?: string; view?: string }> };
 export default async function MarketingPage({ searchParams }: Props) {
   const sp = await searchParams;
   const range = parseRange(sp.range);
-  const view = sp.view === "analytics" ? "analytics" : "ads";
-  const ds = await getDataset();
+  const view = sp.view === "analytics" || sp.view === "leads" ? sp.view : "ads";
+  const [ds, session] = await Promise.all([getDataset(), requireSession()]);
   const tabs = [
     { href: `/marketing?range=${range}&view=ads`, label: "Google Ads", active: view === "ads" },
-    { href: `/marketing?range=${range}&view=analytics`, label: "Google Analytics", active: view === "analytics" },
+    { href: `/marketing?range=${range}&view=leads`, label: "Leads", active: view === "leads" },
+    { href: `/marketing?range=${range}&view=analytics`, label: "Website", active: view === "analytics" },
   ];
 
   return (
@@ -46,7 +49,7 @@ export default async function MarketingPage({ searchParams }: Props) {
       <PageHeader title="Ads & traffic" description="Where clicks come from, what they cost and what they return." />
       <LinkSegmented items={tabs} label="Data source" swipe size="lg" />
       {ds.isSample && <SampleBanner dataThrough={dataThrough(ds)} />}
-      <SubTabPanel key={view}>{view === "ads" ? <AdsView ds={ds} range={range} /> : <AnalyticsView ds={ds} range={range} />}</SubTabPanel>
+      <SubTabPanel key={view}>{view === "ads" ? <AdsView ds={ds} range={range} /> : view === "leads" ? <LeadsView ds={ds} range={range} session={session} /> : <AnalyticsView ds={ds} range={range} />}</SubTabPanel>
     </>
   );
 }

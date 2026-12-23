@@ -1,7 +1,8 @@
 import "server-only";
 import type { AdminClient } from "@/lib/supabase/admin";
 import { decryptSecret } from "./crypto";
-import { fetchAds, listAdsCustomers } from "./ads";
+import { guessAdsAction, guessGa4Event, saveConversions } from "@/lib/leads/conversions";
+import { fetchAds, fetchAdsConversions, listAdsCustomers } from "./ads";
 import { fetchGa4, listGa4Properties } from "./ga4";
 import { GoogleAuthError, accessTokenFor } from "./oauth";
 
@@ -43,7 +44,9 @@ export async function syncGa4(admin: AdminClient, i: GoogleIntegration): Promise
   await chunks(r.daily.map((x) => ({ ...x, company_id: companyId })), (c) => admin.from("analytics_daily").upsert(c, { onConflict: "company_id,stat_date" }));
   await chunks(r.sources.map((x) => ({ ...x, company_id: companyId })), (c) => admin.from("analytics_source_daily").upsert(c, { onConflict: "company_id,stat_date,source_medium" }));
   await chunks(r.pages.map((x) => ({ ...x, company_id: companyId })), (c) => admin.from("analytics_page_daily").upsert(c, { onConflict: "company_id,stat_date,landing_page" }));
-  return r.daily.length + r.sources.length + r.pages.length;
+  const events = [...new Set(r.events.map((e) => e.event))].map((name) => ({ external_id: name, name, ...guessGa4Event(name) }));
+  const saved = await saveConversions(admin, companyId, "ga4", events, r.events.map((e) => ({ action: e.event, campaign_id: null, stat_date: e.stat_date, conversions: e.conversions, value: 0 })), start);
+  return r.daily.length + r.sources.length + r.pages.length + saved;
 }
 
 /** Pull recent Google Ads data into the daily tables. Idempotent: reruns update rows in place. */
@@ -97,5 +100,8 @@ export async function syncGoogleAds(admin: AdminClient, i: GoogleIntegration): P
   };
   const dims = [...dim("device", r.devices), ...dim("location", r.locations)];
   await chunks(dims, (c) => admin.from("ad_dimension_daily").upsert(c, { onConflict: "company_id,stat_date,dimension,value" }));
-  return stats.length + dims.length;
+  const conv = await fetchAdsConversions(token, i.external_account_id, start, end);
+  const actions = conv.actions.map((a) => ({ external_id: a.external_id, name: a.name, ...guessAdsAction(a) }));
+  const saved = await saveConversions(admin, companyId, "google_ads", actions, conv.rows.map((x) => ({ action: x.action, campaign_id: byExternal.get(x.campaign) ?? null, stat_date: x.stat_date, conversions: x.conversions, value: x.value })), start);
+  return stats.length + dims.length + saved;
 }

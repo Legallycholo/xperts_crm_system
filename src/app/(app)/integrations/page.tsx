@@ -3,6 +3,7 @@ import { Plug } from "lucide-react";
 import { Can } from "@/components/can";
 import { AccountPicker, DisconnectButton, SyncButton } from "@/components/integrations/connection-controls";
 import { ImportForm } from "@/components/integrations/import-form";
+import { IntakeCard } from "@/components/integrations/intake-card";
 import { StripeCard } from "@/components/integrations/stripe-card";
 import { Badge } from "@/components/ui/badge";
 import { buttonStyles } from "@/components/ui/button-styles";
@@ -48,6 +49,7 @@ export default async function IntegrationsPage({ searchParams }: { searchParams:
     supabase.from("sync_runs").select("id, provider, started_at, status, rows_written, error").eq("company_id", session.companyId).order("started_at", { ascending: false }).limit(10),
   ]);
   const isOwner = session.role === "owner";
+  const { data: intake } = isOwner ? await supabase.from("lead_intake").select("created_at, last_lead_at").eq("company_id", session.companyId).maybeSingle() : { data: null };
   const stripe = (integrations ?? []).find((i) => i.provider === "stripe");
 
   // Newly connected accounts need a choice of property / customer; the list comes from Google using the stored token.
@@ -130,6 +132,8 @@ export default async function IntegrationsPage({ searchParams }: { searchParams:
         })}
         <StripeCard row={stripe} isOwner={isOwner} canSync={canWrite(session)} missing={missingForStripe()} webhookUrl={stripe ? `${await siteOrigin()}/api/stripe/webhook/${stripe.id}` : ""} lastSync={when(stripe?.last_sync_at ?? null)} />
       </section>
+
+      {isOwner && <IntakeCard createdAt={intake?.created_at ?? null} lastLead={when(intake?.last_lead_at ?? null)} ready={hasServiceKey()} />}
 
       <Card>
         <CardHeader title="Import from a file" description="No Google connection needed. Export a report from Google Ads, Google Analytics or your accounting tool as CSV and upload it here." />

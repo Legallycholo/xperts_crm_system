@@ -26,8 +26,17 @@ export function ContactsTable({ contacts, readOnly }: { contacts: CrmContact[]; 
         rows={contacts}
         rowKey={(r) => r.id}
         columns={[
-          { header: "Name", primary: true, cell: display },
-          ...(showPii ? [{ header: "Email", cell: (r: CrmContact) => r.email ?? "-" }] : []),
+          {
+            header: "Name",
+            primary: true,
+            cell: (r) => (
+              <>
+                {display(r)}
+                {r.message && <span className="mt-0.5 line-clamp-2 block max-w-xs text-xs font-normal text-ink-600">{r.message}</span>}
+              </>
+            ),
+          },
+          ...(showPii ? [{ header: "Email", cell: (r: CrmContact) => r.email ?? "-" }, { header: "Phone", cell: (r: CrmContact) => (r.phone ? <a href={`tel:${r.phone.replace(/[^+\d]/g, "")}`} className="text-brand-700 underline underline-offset-2">{r.phone}</a> : "-") }] : []),
           { header: "Source", cell: (r) => r.source },
           { header: "Stage", cell: (r) => <Badge tone={STAGE_TONE[r.stage]}>{stageLabel(r.stage)}</Badge> },
           { header: "Lifetime value", align: "right", cell: (r) => formatCurrency(r.lifetimeValue) },

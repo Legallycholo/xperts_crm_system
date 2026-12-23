@@ -26,7 +26,7 @@ export async function loadContacts(supabase: SupabaseClient<Database>, companyId
   const [contacts, events, pii] = await Promise.all([
     all((a, b) => supabase.from("contacts").select("id, source, stage, lifetime_value, last_activity_at, created_at").eq("company_id", companyId).order("created_at", { ascending: false }).order("id").range(a, b)),
     all((a, b) => supabase.from("contact_events").select("contact_id, event_type").eq("company_id", companyId).gte("occurred_at", since).order("occurred_at").order("id").range(a, b)),
-    withPii ? all((a, b) => supabase.from("contact_pii").select("contact_id, full_name, email, phone").eq("company_id", companyId).order("contact_id").range(a, b)) : Promise.resolve([]),
+    withPii ? all((a, b) => supabase.from("contact_pii").select("contact_id, full_name, email, phone, message").eq("company_id", companyId).order("contact_id").range(a, b)) : Promise.resolve([]),
   ]);
 
   const counts = new Map<string, { ad: number; order: number; open: number }>();
@@ -47,6 +47,7 @@ export async function loadContacts(supabase: SupabaseClient<Database>, companyId
       name: p?.full_name ?? null,
       email: p?.email ?? null,
       phone: p?.phone ?? null,
+      message: p?.message ?? null,
       source: c.source,
       stage: c.stage as Stage,
       lifetimeValue: Number(c.lifetime_value),

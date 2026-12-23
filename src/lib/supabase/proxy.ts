@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "./database.types";
 
 // These check a shared secret or a signature themselves instead of a user session.
-const PUBLIC_PREFIXES = ["/login", "/auth", "/api/cron", "/api/stripe/webhook"];
+const PUBLIC_PREFIXES = ["/login", "/auth", "/api/cron", "/api/stripe/webhook", "/api/leads/intake"];
 
 /**
  * Refreshes the session cookie and does an optimistic redirect for signed-out visitors.

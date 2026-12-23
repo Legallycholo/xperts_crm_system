@@ -23,6 +23,8 @@ export type CrmContact = {
   name: string | null;
   email: string | null;
   phone: string | null;
+  /** What the person wrote in the website form. */
+  message?: string | null;
   source: string;
   stage: Stage;
   lifetimeValue: number;

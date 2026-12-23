@@ -31,6 +31,12 @@ export const mapPages = (report: Ga4Report) =>
     conversions: n(r.metricValues?.[1]?.value),
   }));
 
+/** Key events by name, for example "generate_lead" or "click_to_call". Days without any are left out. */
+export const mapEvents = (report: Ga4Report) =>
+  (report.rows ?? [])
+    .map((r) => ({ stat_date: ymd(r.dimensionValues?.[0]?.value ?? ""), event: (r.dimensionValues?.[1]?.value ?? "").slice(0, 200), conversions: n(r.metricValues?.[0]?.value) }))
+    .filter((r) => r.event && r.conversions > 0);
+
 async function runReport(token: string, property: string, body: Record<string, unknown>): Promise<Ga4Report> {
   const all: Ga4Row[] = [];
   const limit = 100_000;
@@ -52,12 +58,13 @@ async function runReport(token: string, property: string, body: Record<string, u
 export async function fetchGa4(token: string, property: string, startDate: string, endDate: string) {
   const dateRanges = [{ startDate, endDate }];
   const dim = (name: string) => ({ name });
-  const [daily, sources, pages] = await Promise.all([
+  const [daily, sources, pages, events] = await Promise.all([
     runReport(token, property, { dateRanges, dimensions: [dim("date")], metrics: ["sessions", "totalUsers", "engagedSessions", "keyEvents"].map(dim) }),
     runReport(token, property, { dateRanges, dimensions: [dim("date"), dim("sessionSourceMedium")], metrics: ["sessions", "keyEvents"].map(dim) }),
     runReport(token, property, { dateRanges, dimensions: [dim("date"), dim("landingPage")], metrics: ["sessions", "keyEvents"].map(dim) }),
+    runReport(token, property, { dateRanges, dimensions: [dim("date"), dim("eventName")], metrics: [dim("keyEvents")] }),
   ]);
-  return { daily: mapDaily(daily), sources: mapSources(sources), pages: mapPages(pages) };
+  return { daily: mapDaily(daily), sources: mapSources(sources), pages: mapPages(pages), events: mapEvents(events) };
 }
 
 export async function listGa4Properties(token: string): Promise<{ id: string; name: string }[]> {

@@ -1,15 +1,16 @@
 /** Google Ads API (REST, GAQL). Read-only. The API version is configurable because Google retires old versions. */
 
-type Metrics = { impressions?: string; clicks?: string; costMicros?: string; conversions?: number; conversionsValue?: number };
+type Metrics = { impressions?: string; clicks?: string; costMicros?: string; conversions?: number; conversionsValue?: number; allConversions?: number; allConversionsValue?: number };
 export type AdsResult = {
   campaign?: { id?: string; name?: string; advertisingChannelType?: string };
-  segments?: { date?: string; device?: string; geoTargetState?: string; geoTargetRegion?: string };
+  segments?: { date?: string; device?: string; geoTargetState?: string; geoTargetRegion?: string; conversionAction?: string };
+  conversionAction?: { resourceName?: string; name?: string; category?: string; type?: string };
   metrics?: Metrics;
   geoTargetConstant?: { resourceName?: string; name?: string };
   customer?: { descriptiveName?: string };
 };
 
-const version = () => process.env.GOOGLE_ADS_API_VERSION ?? "v22";
+const version = () => process.env.GOOGLE_ADS_API_VERSION || "v26";
 const num = (v: string | number | undefined) => Number(v ?? 0) || 0;
 const money = (micros: string | undefined) => Math.round((num(micros) / 1_000_000) * 100) / 100;
 
@@ -36,6 +37,24 @@ export const mapDeviceRows = (results: AdsResult[]) =>
     spend: money(r.metrics?.costMicros),
     clicks: num(r.metrics?.clicks),
     conversions: Math.round(num(r.metrics?.conversions) * 100) / 100,
+  }));
+
+export type AdsAction = { external_id: string; name: string; category: string; type: string };
+
+/** The conversion actions set up in the account, for example "Calls from ads" or "Quote form". */
+export const mapActions = (results: AdsResult[]): AdsAction[] =>
+  results
+    .map((r) => ({ external_id: r.conversionAction?.resourceName ?? "", name: (r.conversionAction?.name ?? "Unnamed conversion").slice(0, 200), category: r.conversionAction?.category ?? "", type: r.conversionAction?.type ?? "" }))
+    .filter((a) => a.external_id);
+
+/** Conversions per action, campaign and day. "All conversions" is used, because calls are often not a primary goal in Google Ads. */
+export const mapConversionRows = (results: AdsResult[]) =>
+  results.map((r) => ({
+    action: r.segments?.conversionAction ?? "",
+    campaign: String(r.campaign?.id ?? ""),
+    stat_date: r.segments?.date ?? "",
+    conversions: Math.round(num(r.metrics?.allConversions) * 100) / 100,
+    value: Math.round(num(r.metrics?.allConversionsValue) * 100) / 100,
   }));
 
 /** `names` maps "geoTargetConstants/21137" to "California"; unresolved ids fall back to the raw id. */
@@ -67,7 +86,10 @@ async function search(token: string, customerId: string, query: string): Promise
       body: JSON.stringify({ query, pageToken }),
       cache: "no-store",
     });
-    if (!res.ok) throw new Error(`Google Ads returned ${res.status}.`);
+    if (!res.ok) {
+      const detail = ((await res.json().catch(() => null)) as { error?: { message?: string } } | null)?.error?.message ?? "";
+      throw new Error(`Google Ads returned ${res.status}. ${detail}`.trim().slice(0, 300));
+    }
     const json = (await res.json()) as { results?: AdsResult[]; nextPageToken?: string };
     out.push(...(json.results ?? []));
     if (!json.nextPageToken) break;
@@ -93,6 +115,14 @@ export async function fetchAds(token: string, customerId: string, startDate: str
     for (const r of rows) if (r.geoTargetConstant?.resourceName) names.set(r.geoTargetConstant.resourceName, r.geoTargetConstant.name ?? "");
   }
   return { campaigns: mapCampaignRows(campaigns), devices: mapDeviceRows(devices), locations: mapLocationRows(geo, names) };
+}
+
+export async function fetchAdsConversions(token: string, customerId: string, startDate: string, endDate: string) {
+  const [actions, rows] = await Promise.all([
+    search(token, customerId, "SELECT conversion_action.resource_name, conversion_action.name, conversion_action.category, conversion_action.type FROM conversion_action"),
+    search(token, customerId, `SELECT campaign.id, segments.conversion_action, segments.date, metrics.all_conversions, metrics.all_conversions_value FROM campaign WHERE segments.date BETWEEN '${startDate}' AND '${endDate}'`),
+  ]);
+  return { actions: mapActions(actions), rows: mapConversionRows(rows) };
 }
 
 export async function listAdsCustomers(token: string): Promise<{ id: string; name: string }[]> {
