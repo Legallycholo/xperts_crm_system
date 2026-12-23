@@ -7,8 +7,12 @@ import { createCompany } from "./actions";
 
 export function CompanyForm() {
   const [state, action, pending] = useActionState(createCompany, {} as AuthState);
+  const withZone = (data: FormData) => {
+    data.set("timezone", Intl.DateTimeFormat().resolvedOptions().timeZone);
+    action(data);
+  };
   return (
-    <form action={action} className="space-y-4">
+    <form action={withZone} className="space-y-4">
       <div className="space-y-1.5">
         <label htmlFor="name" className="text-sm font-medium text-ink-900">
           Company name

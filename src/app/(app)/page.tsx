@@ -11,18 +11,20 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Progress } from "@/components/ui/progress";
 import { SampleBanner } from "@/components/ui/sample-banner";
 import {
-  GROSS_MARGIN,
   cpa,
   formatCurrency,
   formatCurrencyCents,
   formatMultiple,
-  grossProfitAfterSpend,
   pctChange,
   roas,
 } from "@/lib/metrics";
 import { accountSummary, campaignSummaries, dailySeries, dataThrough, monthBudgets, monthInfo } from "@/lib/data/compute";
 import { getDataset } from "@/lib/data/load";
 import { RANGES, parseRange } from "@/lib/data/ranges";
+import { requireSession } from "@/lib/auth/guard";
+import { loadFinance } from "@/lib/finance/load";
+import { periodContaining, todayIn } from "@/lib/finance/periods";
+import { change } from "@/components/money/overview";
 import { recommendations } from "@/lib/recommendations";
 
 export const metadata: Metadata = { title: "Home" };
@@ -30,12 +32,10 @@ export const metadata: Metadata = { title: "Home" };
 export default async function HomePage({ searchParams }: { searchParams: Promise<{ range?: string }> }) {
   const range = parseRange((await searchParams).range);
   const rangeLabel = RANGES.find((r) => r.key === range)!.longLabel;
-  const ds = await getDataset();
+  const session = await requireSession();
+  const [ds, money] = await Promise.all([getDataset(), loadFinance(session, periodContaining("month", todayIn(session.timeZone)))]);
   const { current: c, previous: p } = accountSummary(ds, range);
   const MONTH = monthInfo(ds);
-
-  const profit = grossProfitAfterSpend(c.revenue, c.spend);
-  const prevProfit = p ? grossProfitAfterSpend(p.revenue, p.spend) : null;
 
   const recs = recommendations(ds, range);
   const shown = [...recs.filter((r) => r.action === "increase").slice(0, 3), ...recs.filter((r) => r.action === "reduce").slice(-3)];
@@ -61,7 +61,13 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         <KpiCard label="Return on ad spend" value={formatMultiple(roas(c.revenue, c.spend))} delta={p ? pctChange(roas(c.revenue, c.spend), roas(p.revenue, p.spend)) : null} />
         <KpiCard label="Cost per conversion" value={formatCurrencyCents(cpa(c.spend, c.conversions))} delta={p ? pctChange(cpa(c.spend, c.conversions), cpa(p.spend, p.conversions)) : null} lowerIsBetter />
         <div className="col-span-2 lg:col-span-1">
-          <KpiCard label="Gross profit after ads" value={formatCurrency(profit)} delta={pctChange(profit, prevProfit)} hint={`Assumes ${Math.round(GROSS_MARGIN * 100)}% gross margin`} />
+          <KpiCard
+            label={money.isSample ? "Company profit this month (sample)" : "Company profit this month"}
+            value={formatCurrency(money.current.profit)}
+            delta={change(money.current.profit, money.previous?.profit)}
+            versus="same days last month"
+            hint={money.current.income > 0 && !money.current.hasCosts ? "No costs recorded yet" : "Money in minus all recorded costs"}
+          />
         </div>
       </section>
 

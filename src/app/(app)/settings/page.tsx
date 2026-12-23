@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { AccessRequestRow, InviteForm, JoinCodePanel, NotificationPrefsForm, RemoveMemberButton, RevokeInvitationButton, RoleForm } from "@/components/settings/team-controls";
+import { AccessRequestRow, InviteForm, JoinCodePanel, NotificationPrefsForm, RemoveMemberButton, RevokeInvitationButton, RoleForm, TimeZoneForm } from "@/components/settings/team-controls";
 import { RoleReference } from "@/components/settings/role-reference";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -51,7 +51,7 @@ export default async function SettingsPage() {
             {[
               ["Company", company?.name ?? session.companyName],
               ["Currency", company?.currency ?? "USD"],
-              ["Time zone", company?.timezone ?? "UTC"],
+              ["Time zone", (company?.timezone ?? "UTC").replace(/_/g, " ")],
             ].map(([k, v]) => (
               <div key={k}>
                 <dt className="text-sm text-ink-600">{k}</dt>
@@ -59,6 +59,7 @@ export default async function SettingsPage() {
               </div>
             ))}
           </dl>
+          {isOwner && <TimeZoneForm current={company?.timezone ?? "UTC"} />}
         </CardBody>
       </Card>
 

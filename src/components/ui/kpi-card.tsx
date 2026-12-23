@@ -4,7 +4,7 @@ import { Odometer } from "./odometer";
 import { cn } from "@/lib/utils";
 
 /** `delta` is a fraction (0.12 = +12%) or null when there is no prior period. `lowerIsBetter` flips good/bad for cost metrics. */
-export function KpiCard({ label, value, delta, lowerIsBetter, hint }: { label: string; value: string; delta: number | null; lowerIsBetter?: boolean; hint?: string }) {
+export function KpiCard({ label, value, delta, lowerIsBetter, hint, versus = "prior period" }: { label: string; value: string; delta: number | null; lowerIsBetter?: boolean; hint?: string; /** What the change is measured against, for example "Nov 1-23". */ versus?: string }) {
   const up = delta !== null && delta > 0.0005;
   const down = delta !== null && delta < -0.0005;
   const good = up ? !lowerIsBetter : down ? !!lowerIsBetter : null;
@@ -29,7 +29,7 @@ export function KpiCard({ label, value, delta, lowerIsBetter, hint }: { label: s
           <span>{text}</span>
         </span>
         {good !== null && <span className="sr-only">{good ? ", improved" : ", worsened"}</span>}
-        {delta !== null && <span className="text-ink-600">vs prior period</span>}
+        {delta !== null && <span className="text-ink-600">vs {versus}</span>}
       </p>
       {hint && <p title={hint} className="mt-1 text-xs leading-snug text-ink-600 max-md:line-clamp-1">{hint}</p>}
     </Card>

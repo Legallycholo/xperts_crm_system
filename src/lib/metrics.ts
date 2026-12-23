@@ -6,8 +6,6 @@ export type Totals = {
   revenue: number;
 };
 
-export const GROSS_MARGIN = 0.55;
-
 export function safeDiv(numerator: number, denominator: number): number {
   return denominator === 0 ? 0 : numerator / denominator;
 }
@@ -25,10 +23,6 @@ export function pctChange(current: number, previous: number | null | undefined):
 
 export function projectSpend(spendToDate: number, daysElapsed: number, daysInPeriod: number): number {
   return daysElapsed === 0 ? 0 : (spendToDate / daysElapsed) * daysInPeriod;
-}
-
-export function grossProfitAfterSpend(revenue: number, spend: number, margin = GROSS_MARGIN): number {
-  return revenue * margin - spend;
 }
 
 export function sumTotals(items: Totals[]): Totals {

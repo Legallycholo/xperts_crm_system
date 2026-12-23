@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cpa, cpc, conversionRate, ctr, grossProfitAfterSpend, pctChange, projectSpend, roas, safeDiv, sumTotals } from "../metrics";
+import { cpa, cpc, conversionRate, ctr, pctChange, projectSpend, roas, safeDiv, sumTotals } from "../metrics";
 
 describe("metrics", () => {
   it("divides safely", () => {
@@ -28,9 +28,6 @@ describe("metrics", () => {
     expect(projectSpend(1000, 0, 31)).toBe(0);
   });
 
-  it("computes gross profit after ad spend", () => {
-    expect(grossProfitAfterSpend(10000, 3000, 0.5)).toBe(2000);
-  });
 
   it("sums totals", () => {
     const t = { spend: 1, clicks: 2, impressions: 3, conversions: 4, revenue: 5 };

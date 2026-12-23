@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { getSessionState, type AppSession } from "@/lib/auth/session";
 import type { Role } from "@/lib/auth/roles";
 import { sendEmail } from "@/lib/email/send";
+import { isTimeZone } from "@/lib/finance/periods";
 import { siteOrigin } from "@/lib/site-origin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -98,6 +99,19 @@ export async function removeMember(_prev: TeamState, formData: FormData): Promis
   if (leaving) redirect("/onboarding");
   revalidatePath("/settings");
   return { ok: true };
+}
+
+/** The time zone decides which day, month and quarter a payment belongs to. */
+export async function saveTimeZone(_prev: TeamState, formData: FormData): Promise<TeamState> {
+  const session = await requireSession();
+  if (session.role !== "owner") return NOT_ALLOWED;
+  const timezone = formData.get("timezone");
+  if (!isTimeZone(timezone)) return { error: "Choose a time zone from the list." };
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("companies").update({ timezone }).eq("id", session.companyId).select("id");
+  if (error || !data?.length) return { error: "We could not save that. Please try again." };
+  revalidatePath("/", "layout");
+  return { ok: true, message: "Time zone saved." };
 }
 
 export async function saveNotificationPrefs(_prev: TeamState, formData: FormData): Promise<TeamState> {

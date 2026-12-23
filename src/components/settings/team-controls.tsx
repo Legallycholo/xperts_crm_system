@@ -4,7 +4,7 @@ import { useActionState, useState } from "react";
 import { UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
-import { changeRole, decideAccessRequest, inviteMember, regenerateJoinCode, removeMember, revokeInvitation, saveNotificationPrefs, setJoinRequestsEnabled, type TeamState } from "@/app/(app)/settings/actions";
+import { changeRole, decideAccessRequest, inviteMember, regenerateJoinCode, removeMember, revokeInvitation, saveNotificationPrefs, saveTimeZone, setJoinRequestsEnabled, type TeamState } from "@/app/(app)/settings/actions";
 import { ROLES, type Role } from "@/lib/auth/roles";
 
 const INITIAL: TeamState = {};
@@ -218,5 +218,49 @@ export function JoinCodePanel({ code, enabled }: { code: string; enabled: boolea
         <Notice state={regenState} />
       </div>
     </div>
+  );
+}
+
+const US_ZONES = [
+  ["America/New_York", "Eastern"],
+  ["America/Chicago", "Central"],
+  ["America/Denver", "Mountain"],
+  ["America/Phoenix", "Arizona (no daylight saving)"],
+  ["America/Los_Angeles", "Pacific"],
+  ["America/Anchorage", "Alaska"],
+  ["Pacific/Honolulu", "Hawaii"],
+  ["America/Puerto_Rico", "Puerto Rico (Atlantic)"],
+];
+
+export function TimeZoneForm({ current }: { current: string }) {
+  const [state, action, pending] = useActionState(saveTimeZone, INITIAL);
+  const known = US_ZONES.some(([zone]) => zone === current);
+  return (
+    <form action={action} className="mt-5 space-y-3 border-t border-line pt-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+        <div className="space-y-1.5 sm:w-72">
+          <label htmlFor="timezone" className="text-sm font-medium text-ink-900">
+            Change time zone
+          </label>
+          <select id="timezone" name="timezone" key={current} defaultValue={current} aria-describedby="timezone-hint" className={`${SELECT} w-full md:h-11 md:text-base`}>
+            {!known && <option value={current}>{current.replace(/_/g, " ")}</option>}
+            {US_ZONES.map(([zone, label]) => (
+              <option key={zone} value={zone}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </div>
+        <Button type="submit" variant="secondary" loading={pending}>
+          Save time zone
+        </Button>
+      </div>
+      <p id="timezone-hint" className="text-xs text-ink-600">
+        Decides which day, month and quarter a payment counts in.
+      </p>
+      <div aria-live="polite">
+        <Notice state={state} />
+      </div>
+    </form>
   );
 }

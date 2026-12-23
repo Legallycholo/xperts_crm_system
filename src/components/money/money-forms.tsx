@@ -3,6 +3,7 @@
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { FormSheet } from "@/components/forms/form-sheet";
 import { SelectField, TextField } from "@/components/forms/fields";
+import { COST_CATEGORIES, PAYMENT_METHODS } from "@/lib/finance/categories";
 import { addExpense, addRevenue, deleteBudget, deleteExpense, deleteRevenue, saveBudget } from "@/app/(app)/money/actions";
 
 export function BudgetEditor({
@@ -55,7 +56,11 @@ export function BudgetEditor({
               </option>
             ))}
           </SelectField>
-          <TextField id={`budget-label-${key}`} name="label" label="Category name" hint="Only needed for a cost category, such as Agency retainer. Match the category you use for expenses so spend counts against it." maxLength={200} />
+          <SelectField id={`budget-label-${key}`} name="label" label="Cost category" defaultValue={COST_CATEGORIES[0]}>
+            {COST_CATEGORIES.map((c) => (
+              <option key={c}>{c}</option>
+            ))}
+          </SelectField>
         </>
       ) : (
         <>
@@ -77,11 +82,24 @@ export function DeleteBudgetButton({ id, label }: { id: string; label: string })
   );
 }
 
+export function CategorySelect({ id }: { id: string }) {
+  return (
+    <SelectField id={id} name="category" label="Category" required defaultValue="">
+      <option value="" disabled>
+        Choose a category
+      </option>
+      {COST_CATEGORIES.map((c) => (
+        <option key={c}>{c}</option>
+      ))}
+    </SelectField>
+  );
+}
+
 export function AddExpenseButton({ today }: { today: string }) {
   return (
     <FormSheet action={addExpense} title="Add an expense" submitLabel="Save expense" triggerVariant="primary" triggerSize="md" trigger={<><Plus className="size-4" aria-hidden="true" />Add expense</>}>
       <TextField id="expense-date" name="date" type="date" label="Date" defaultValue={today} required />
-      <TextField id="expense-category" name="category" label="Category" hint="For example Agency retainer, Creative and content, Tools." required maxLength={120} />
+      <CategorySelect id="expense-category" />
       <TextField id="expense-vendor" name="vendor" label="Vendor (optional)" maxLength={200} />
       <TextField id="expense-amount" name="amount" label="Amount (USD)" inputMode="decimal" required />
       <TextField id="expense-note" name="note" label="Note (optional)" maxLength={500} />
@@ -100,18 +118,26 @@ export function DeleteExpenseButton({ id, summary }: { id: string; summary: stri
 
 export function AddRevenueButton({ today }: { today: string }) {
   return (
-    <FormSheet action={addRevenue} title="Add revenue" submitLabel="Save revenue" triggerVariant="secondary" triggerSize="md" trigger={<><Plus className="size-4" aria-hidden="true" />Add revenue</>}>
+    <FormSheet action={addRevenue} title="Add money in" submitLabel="Save" triggerVariant="primary" triggerSize="md" trigger={<><Plus className="size-4" aria-hidden="true" />Add money in</>}>
       <TextField id="revenue-date" name="date" type="date" label="Date" defaultValue={today} required />
-      <TextField id="revenue-source" name="source" label="Source (optional)" hint="For example Shopify orders, Invoices, Stripe payouts." maxLength={200} />
+      <SelectField id="revenue-method" name="method" label="How it was paid" defaultValue="cash">
+        {PAYMENT_METHODS.map((m) => (
+          <option key={m.value} value={m.value}>
+            {m.label}
+          </option>
+        ))}
+      </SelectField>
+      <TextField id="revenue-source" name="source" label="Source (optional)" hint="For example the job or the customer type." maxLength={200} />
       <TextField id="revenue-amount" name="amount" label="Amount (USD)" inputMode="decimal" required />
       <TextField id="revenue-note" name="note" label="Note (optional)" maxLength={500} />
+      <p className="text-xs text-ink-600">Only for money that did not go through Stripe. Stripe payments are counted from Stripe, so adding them here would count them twice.</p>
     </FormSheet>
   );
 }
 
 export function DeleteRevenueButton({ id, summary }: { id: string; summary: string }) {
   return (
-    <FormSheet action={deleteRevenue} title="Delete this revenue entry?" submitLabel="Delete entry" destructive triggerVariant="ghost" triggerLabel={`Delete revenue ${summary}`} trigger={<Trash2 className="size-4" aria-hidden="true" />}>
+    <FormSheet action={deleteRevenue} title="Delete this entry?" submitLabel="Delete entry" destructive triggerVariant="ghost" triggerLabel={`Delete revenue ${summary}`} trigger={<Trash2 className="size-4" aria-hidden="true" />}>
       <input type="hidden" name="id" value={id} />
       <p className="text-sm text-ink-600">{summary}. This cannot be undone.</p>
     </FormSheet>

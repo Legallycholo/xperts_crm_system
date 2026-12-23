@@ -1,3 +1,4 @@
+import { normalizeCategory, parseMethod } from "../finance/categories";
 import { parseAmount, parseIsoDate } from "../validate";
 import { normalizeHeader, parseCsv } from "./csv";
 
@@ -133,7 +134,7 @@ const SPECS: Record<ImportKind, Spec> = {
     hint: "One row per expense. Columns: Date, Category, Amount. Optional: Vendor, Note.",
     fields: [
       f("date", "Date", DATE_ALIASES, date, { required: true }),
-      f("category", "Category", ["category", "type", "account"], text, { required: true }),
+      f("category", "Category", ["category", "type", "account"], (raw) => (raw.trim() === "" ? null : normalizeCategory(raw)), { required: true }),
       f("vendor", "Vendor", ["vendor", "supplier", "payee", "name"], text, { fallback: "" }),
       f("amount", "Amount", ["amount", "total", "cost"], num, { required: true }),
       f("note", "Note", ["note", "notes", "memo", "description"], text, { fallback: null }),
@@ -157,10 +158,11 @@ const SPECS: Record<ImportKind, Spec> = {
   },
   revenue: {
     table: "Revenue",
-    hint: "One row per sale or payment. Columns: Date, Amount. Optional: Source, Note.",
+    hint: "One row per sale or payment. Columns: Date, Amount. Optional: Source, Method (cash, check or other), Note. Leave out anything paid through Stripe: it is counted from Stripe.",
     fields: [
       f("date", "Date", DATE_ALIASES, date, { required: true }),
       f("source", "Source", ["source", "channel", "customer", "name"], text, { fallback: "" }),
+      f("method", "Method", ["method", "paymentmethod", "paidby", "paymenttype"], parseMethod, { fallback: "other" }),
       f("amount", "Amount", ["amount", "total", "revenue"], num, { required: true }),
       f("note", "Note", ["note", "notes", "memo", "description"], text, { fallback: null }),
     ],

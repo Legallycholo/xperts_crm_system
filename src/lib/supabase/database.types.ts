@@ -31,7 +31,7 @@ export type Database = {
       analytics_page_daily: Tbl<{ company_id: Id; stat_date: Day; landing_page: string; sessions: number; conversions: number }, "sessions" | "conversions">;
       budgets: Tbl<{ id: Id; company_id: Id; campaign_id: Id | null; label: string; period_month: Day; amount: number; updated_at: Ts }, "id" | "campaign_id" | "updated_at">;
       expenses: Tbl<{ id: Id; company_id: Id; spent_on: Day; category: string; vendor: string; amount: number; note: string | null; created_by: Id | null; created_at: Ts }, "id" | "vendor" | "note" | "created_by" | "created_at">;
-      revenue_entries: Tbl<{ id: Id; company_id: Id; earned_on: Day; source: string; amount: number; note: string | null; created_by: Id | null; created_at: Ts }, "id" | "source" | "note" | "created_by" | "created_at">;
+      revenue_entries: Tbl<{ id: Id; company_id: Id; earned_on: Day; source: string; method: string; amount: number; note: string | null; created_by: Id | null; created_at: Ts }, "id" | "method" | "source" | "note" | "created_by" | "created_at">;
       integrations: Tbl<{ id: Id; company_id: Id; provider: string; status: string; external_account_id: string | null; external_account_name: string | null; last_sync_at: Ts | null; last_error: string | null; created_at: Ts }, "id" | "status" | "external_account_id" | "external_account_name" | "last_sync_at" | "last_error" | "created_at">;
       integration_secrets: Tbl<{ integration_id: Id; secret_enc: string; updated_at: Ts }, "updated_at">;
       sync_runs: Tbl<{ id: Id; company_id: Id; provider: string; started_at: Ts; finished_at: Ts | null; status: string; rows_written: number; error: string | null }, "id" | "started_at" | "finished_at" | "status" | "rows_written" | "error">;
@@ -85,6 +85,8 @@ export type Database = {
     };
     Views: { [_ in never]: never };
     Functions: {
+      finance_lines: { Args: { p_company: string; p_from: string; p_to: string }; Returns: { month: Day; kind: string; label: string; amount: number; entries: number }[] };
+      finance_budgets: { Args: { p_company: string; p_from: string; p_to: string }; Returns: { id: Id; campaign_id: Id | null; label: string; period_month: Day; budget: number; spent: number }[] };
       my_pending_invitations: { Args: Record<string, never>; Returns: { id: string; company_name: string; role: Database["public"]["Enums"]["app_role"]; invited_by_name: string | null; expires_at: string }[] };
       respond_to_invitation: { Args: { p_invitation: string; p_accept: boolean }; Returns: string };
       request_access: { Args: { p_code: string; p_message?: string }; Returns: string };

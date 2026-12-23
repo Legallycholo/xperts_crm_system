@@ -8,6 +8,8 @@ export type AppSession = {
   fullName: string | null;
   companyId: string;
   companyName: string;
+  /** The company's own time zone (IANA name): decides which day and month money belongs to. */
+  timeZone: string;
   role: Role;
 };
 
@@ -27,7 +29,7 @@ export const getSessionState = cache(async (): Promise<SessionState> => {
   const email = typeof claims.email === "string" ? claims.email : "";
 
   const [{ data: membership }, { data: profile }] = await Promise.all([
-    supabase.from("memberships").select("role, companies(id, name)").eq("user_id", userId).order("created_at", { ascending: true }).limit(1).maybeSingle(),
+    supabase.from("memberships").select("role, companies(id, name, timezone)").eq("user_id", userId).order("created_at", { ascending: true }).limit(1).maybeSingle(),
     supabase.from("profiles").select("full_name").eq("id", userId).maybeSingle(),
   ]);
 
@@ -36,6 +38,6 @@ export const getSessionState = cache(async (): Promise<SessionState> => {
 
   return {
     status: "ready",
-    session: { userId, email, fullName: profile?.full_name ?? null, companyId: company.id, companyName: company.name, role: membership.role },
+    session: { userId, email, fullName: profile?.full_name ?? null, companyId: company.id, companyName: company.name, timeZone: company.timezone, role: membership.role },
   };
 });

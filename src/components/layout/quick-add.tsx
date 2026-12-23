@@ -5,6 +5,7 @@ import { Plus, Receipt, UserPlus } from "lucide-react";
 import { Sheet } from "@/components/ui/sheet";
 import { FormSheet } from "@/components/forms/form-sheet";
 import { TextField } from "@/components/forms/fields";
+import { CategorySelect } from "@/components/money/money-forms";
 import { useRole } from "@/components/session-provider";
 import { addContact } from "@/app/(app)/customers/actions";
 import { addExpense } from "@/app/(app)/money/actions";
@@ -53,8 +54,8 @@ export function QuickAdd() {
         <input type="hidden" name="stage" value="lead" />
       </FormSheet>
       <FormSheet controlled={{ open: which === "expense", onClose: () => setWhich(null) }} action={addExpense} title="Add an expense" submitLabel="Save expense" trigger={null}>
-        <TextField id="qa-expense-date" name="date" type="date" label="Date" defaultValue={new Date().toISOString().slice(0, 10)} required />
-        <TextField id="qa-expense-category" name="category" label="Category" required maxLength={120} />
+        <TextField id="qa-expense-date" name="date" type="date" label="Date" defaultValue={new Intl.DateTimeFormat("en-CA").format(new Date())} required />
+        <CategorySelect id="qa-expense-category" />
         <TextField id="qa-expense-amount" name="amount" label="Amount (USD)" inputMode="decimal" required />
       </FormSheet>
     </>

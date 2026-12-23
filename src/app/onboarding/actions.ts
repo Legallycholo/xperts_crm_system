@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { AuthState } from "@/app/login/actions";
 import { getSessionState } from "@/lib/auth/session";
+import { isTimeZone } from "@/lib/finance/periods";
 import { createClient } from "@/lib/supabase/server";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -16,9 +17,11 @@ export async function createCompany(_prev: AuthState, formData: FormData): Promi
   if (state.status === "signed-out") redirect("/login");
   if (state.status === "ready") redirect("/");
 
+  // The browser suggests its own time zone; the Owner can change it in Settings.
+  const zone = formData.get("timezone");
   const supabase = await createClient();
   // No .select(): the creator becomes owner through a database trigger after the insert.
-  const { error } = await supabase.from("companies").insert({ id: crypto.randomUUID(), name, created_by: state.userId });
+  const { error } = await supabase.from("companies").insert({ id: crypto.randomUUID(), name, created_by: state.userId, ...(isTimeZone(zone) ? { timezone: zone } : {}) });
   if (error) return { error: "We could not create the company. Please try again." };
   redirect("/");
 }

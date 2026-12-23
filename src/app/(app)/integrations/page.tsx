@@ -4,7 +4,7 @@ import { Can } from "@/components/can";
 import { AccountPicker, DisconnectButton, SyncButton } from "@/components/integrations/connection-controls";
 import { ImportForm } from "@/components/integrations/import-form";
 import { Badge } from "@/components/ui/badge";
-import { buttonStyles } from "@/components/ui/button";
+import { buttonStyles } from "@/components/ui/button-styles";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { DataTable } from "@/components/ui/data-table";
 import { PageHeader } from "@/components/ui/page-header";

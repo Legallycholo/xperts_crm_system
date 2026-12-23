@@ -197,20 +197,11 @@ export function monthBudgets(ds: Dataset): BudgetRow[] {
     let spent: number;
     if (b.campaignId && ds.rowsByCampaign[b.campaignId]) {
       spent = totalsFor(ds.rowsByCampaign[b.campaignId], { start, end: ds.totalDays }).spend;
+    } else if (ds.hasAds && b.label.toLowerCase() === "google ads") {
+      spent = totalsFor(dailyTotals(ds), { start, end: ds.totalDays }).spend;
     } else {
       spent = ds.monthExpenses.filter((e) => e.category.toLowerCase() === b.label.toLowerCase()).reduce((s, e) => s + e.amount, 0);
     }
     return { id: b.id, campaignId: b.campaignId, label: b.label, budget: b.amount, spent, projected: m.daysElapsed === 0 ? 0 : (spent / m.daysElapsed) * m.daysInMonth };
   });
-}
-
-export function expensesByCategory(ds: Dataset): { category: string; vendor: string; total: number }[] {
-  const map = new Map<string, { category: string; vendor: string; total: number }>();
-  for (const e of ds.monthExpenses) {
-    const key = `${e.category}|${e.vendor}`;
-    const cur = map.get(key) ?? { category: e.category, vendor: e.vendor, total: 0 };
-    cur.total += e.amount;
-    map.set(key, cur);
-  }
-  return [...map.values()].sort((a, b) => b.total - a.total);
 }

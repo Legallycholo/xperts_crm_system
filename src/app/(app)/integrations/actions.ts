@@ -116,7 +116,7 @@ async function writeRows(supabase: Supa, companyId: string, kind: ImportKind, ro
       const { data: existing } = await supabase.from("revenue_entries").select("earned_on, source, amount").eq("company_id", companyId).gte("earned_on", dates[0]).lte("earned_on", dates[dates.length - 1]).limit(10_000);
       const seen = new Set((existing ?? []).map((e) => `${e.earned_on}|${e.source.toLowerCase()}|${Number(e.amount).toFixed(2)}`));
       const fresh = rows.filter((r) => !seen.has(`${s(r.date)}|${s(r.source).toLowerCase()}|${n(r.amount).toFixed(2)}`));
-      const out = fresh.map((r) => ({ company_id: companyId, earned_on: s(r.date), source: s(r.source).slice(0, 200), amount: n(r.amount), note: r.note ? s(r.note).slice(0, 500) : null }));
+      const out = fresh.map((r) => ({ company_id: companyId, earned_on: s(r.date), source: s(r.source).slice(0, 200), method: s(r.method) || "other", amount: n(r.amount), note: r.note ? s(r.note).slice(0, 500) : null }));
       await inChunks(out, (chunk) => supabase.from("revenue_entries").insert(chunk));
       return { written: out.length, duplicates: rows.length - out.length };
     }

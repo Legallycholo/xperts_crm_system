@@ -23,6 +23,9 @@ export function DateRange() {
   });
   const currentItem = items.find((i) => i.active)!;
 
+  // Money has its own month / quarter / year picker.
+  if (pathname === "/money") return null;
+
   return (
     <>
       <div className="hidden md:block">
@@ -62,7 +65,7 @@ export function DateRange() {
             </li>
           ))}
         </ul>
-        <p className="px-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-xs text-ink-600">Month and quarter views arrive with the Money update (Q1 to Q4).</p>
+        <p className="px-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-xs text-ink-600">For months, quarters and years, open Money.</p>
       </Sheet>
     </>
   );
