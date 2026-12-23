@@ -37,7 +37,7 @@ The schema lives in `supabase/migrations/` and is already applied to the project
 2. Keep **Confirm email** turned on. Invitations are only accepted for confirmed email addresses.
 3. Before real users arrive, add a custom SMTP provider: the built-in email sender is limited to a few emails per hour.
 
-Team flow: an Owner invites an email address with a role in Settings. If that person already has a confirmed account they join immediately; otherwise they join when they create an account with that address and confirm it. The app emails the invitation once `EMAIL_API_KEY` and `EMAIL_FROM` are set; until then, tell the person to sign up.
+Team flow: an Owner invites an email address with a role in Settings. The person signs in (or signs up) with that exact address, confirms it, and accepts or declines. The app emails the invitation through Resend once `EMAIL_API_KEY` and `EMAIL_FROM` are set in Vercel; **Send again** in Settings emails a pending one again.
 
 ## Where things live
 

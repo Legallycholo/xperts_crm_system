@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getSessionState, type AppSession } from "@/lib/auth/session";
 import type { Role } from "@/lib/auth/roles";
-import { sendEmail } from "@/lib/email/send";
+import { emailConfigured, sendEmail } from "@/lib/email/send";
 import { isTimeZone } from "@/lib/finance/periods";
 import { siteOrigin } from "@/lib/site-origin";
 import { createClient } from "@/lib/supabase/server";
@@ -45,18 +45,40 @@ export async function inviteMember(_prev: TeamState, formData: FormData): Promis
     return { error: "We could not save the invitation. Please try again." };
   }
   revalidatePath("/settings");
-  const link = `${await siteOrigin()}/login`;
-  const sent = await sendEmail(
-    email,
-    `You are invited to ${session.companyName} on Xperts CRM`,
-    `${session.fullName ?? "A teammate"} invited you to join ${session.companyName} as ${role}.\n\nCreate an account (or sign in) with this email address, then accept the invitation:\n${link}\n\nThe invitation expires in 14 days. If you were not expecting it, you can ignore this email or decline it after signing in.`,
-  );
+  const { sent, link } = await emailInvitation(session, email, role);
   return {
     ok: true,
     message: sent
-      ? `Invitation sent to ${email}. They join as ${role} after they accept it.`
-      : `Invitation saved. We could not email it, so ask ${email} to open ${link}, sign up or sign in with that address, and accept it.`,
+      ? `Invitation emailed to ${email}. They join as ${role} after they accept it.`
+      : `Invitation saved, but ${emailProblem()} Ask ${email} to open ${link}, sign up or sign in with that address, and accept it.`,
   };
+}
+
+const emailProblem = () => (emailConfigured() ? "the email did not go out." : "email is not set up for this app yet, so nothing was sent.");
+
+async function emailInvitation(session: AppSession, email: string, role: Role, expires?: string): Promise<{ sent: boolean; link: string }> {
+  const link = `${await siteOrigin()}/login`;
+  const until = expires ? `on ${new Date(expires).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: session.timeZone })}` : "in 14 days";
+  const sent = await sendEmail(
+    email,
+    `You are invited to ${session.companyName} on Xperts CRM`,
+    `${session.fullName ?? "A teammate"} invited you to join ${session.companyName} as ${role}.\n\nCreate an account (or sign in) with this email address, then accept the invitation:\n${link}\n\nThe invitation expires ${until}. If you were not expecting it, you can ignore this email or decline it after signing in.`,
+  );
+  return { sent, link };
+}
+
+/** Email a pending invitation again, for one that never arrived. */
+export async function resendInvitation(_prev: TeamState, formData: FormData): Promise<TeamState> {
+  const session = await requireSession();
+  if (session.role !== "owner") return NOT_ALLOWED;
+  const id = String(formData.get("id") ?? "");
+
+  const supabase = await createClient();
+  const { data: invite } = await supabase.from("invitations").select("email, role, expires_at").eq("id", id).eq("company_id", session.companyId).eq("status", "pending").maybeSingle();
+  if (!invite) return { error: "That invitation is no longer pending." };
+  if (new Date(invite.expires_at) <= new Date()) return { error: "This invitation expired. Cancel it, then invite them again." };
+  const { sent } = await emailInvitation(session, invite.email, invite.role, invite.expires_at);
+  return sent ? { ok: true, message: "Email sent." } : { error: emailConfigured() ? "Not sent. Please try again." : "Not sent. Email is not set up yet." };
 }
 
 export async function revokeInvitation(_prev: TeamState, formData: FormData): Promise<TeamState> {

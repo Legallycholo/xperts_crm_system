@@ -4,7 +4,7 @@ import { useActionState, useState } from "react";
 import { UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
-import { changeRole, decideAccessRequest, inviteMember, regenerateJoinCode, removeMember, revokeInvitation, saveAiLimit, saveNotificationPrefs, saveTimeZone, setJoinRequestsEnabled, type TeamState } from "@/app/(app)/settings/actions";
+import { changeRole, decideAccessRequest, inviteMember, regenerateJoinCode, removeMember, resendInvitation, revokeInvitation, saveAiLimit, saveNotificationPrefs, saveTimeZone, setJoinRequestsEnabled, type TeamState } from "@/app/(app)/settings/actions";
 import { ROLES, type Role } from "@/lib/auth/roles";
 
 const INITIAL: TeamState = {};
@@ -106,6 +106,22 @@ export function RemoveMemberButton({ userId, name, leaving }: { userId: string; 
         </form>
       </Sheet>
     </>
+  );
+}
+
+export function ResendInvitationButton({ id, email }: { id: string; email: string }) {
+  const [state, action, pending] = useActionState(resendInvitation, INITIAL);
+  return (
+    <form action={action}>
+      <input type="hidden" name="id" value={id} />
+      <Button type="submit" variant="ghost" size="sm" loading={pending} aria-label={`Send the invitation email to ${email} again`}>
+        Send again
+      </Button>
+      <div aria-live="polite">
+        {state.error && <p className="max-w-32 text-xs text-red-700">{state.error}</p>}
+        {state.message && <p className="max-w-32 text-xs text-brand-900">{state.message}</p>}
+      </div>
+    </form>
   );
 }
 

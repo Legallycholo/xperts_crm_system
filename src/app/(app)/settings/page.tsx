@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { AccessRequestRow, AiLimitForm, InviteForm, JoinCodePanel, NotificationPrefsForm, RemoveMemberButton, RevokeInvitationButton, RoleForm, TimeZoneForm } from "@/components/settings/team-controls";
+import { AccessRequestRow, AiLimitForm, InviteForm, JoinCodePanel, NotificationPrefsForm, RemoveMemberButton, ResendInvitationButton, RevokeInvitationButton, RoleForm, TimeZoneForm } from "@/components/settings/team-controls";
 import { RoleReference } from "@/components/settings/role-reference";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -106,7 +106,10 @@ export default async function SettingsPage() {
                         {roleLabel(i.role)}, expires {new Date(i.expires_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
                       </p>
                     </div>
-                    <RevokeInvitationButton id={i.id} email={i.email} />
+                    <div className="flex shrink-0 items-start gap-1">
+                      <ResendInvitationButton id={i.id} email={i.email} />
+                      <RevokeInvitationButton id={i.id} email={i.email} />
+                    </div>
                   </li>
                 ))}
               </ul>

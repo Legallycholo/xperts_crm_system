@@ -15,8 +15,11 @@ export async function sendEmail(to: string, subject: string, text: string): Prom
       body: JSON.stringify({ from, to, subject, text }),
       signal: AbortSignal.timeout(8000),
     });
+    // The reason goes to the server log (never the address or the key), so a failed send can be explained.
+    if (!res.ok) console.error("email not sent", res.status, ((await res.json().catch(() => null)) as { name?: string } | null)?.name ?? "unknown");
     return res.ok;
-  } catch {
+  } catch (e) {
+    console.error("email not sent", e instanceof Error ? e.name : "unknown");
     return false;
   }
 }

@@ -22,7 +22,7 @@ Last updated: 2026-12-23 (everything is built; connecting accounts is what is le
 ## Needs you first, then Claude builds or wires it
 
 - [x] CAPTCHA code on the sign-in, sign-up and reset forms (2026-12-23). To switch on, in this order: add `NEXT_PUBLIC_TURNSTILE_SITE_KEY` in Vercel, redeploy, then turn CAPTCHA on in Supabase. The other order locks everyone out.
-- [ ] Invitation emails. Needs an email provider, then `EMAIL_API_KEY` and `EMAIL_FROM` set in Vercel by you. The code exists for Resend only. Provider: Resend.
+- [ ] Invitation emails. Code, sender (`EMAIL_FROM`) and Resend domain are ready (2026-12-23). Left: `EMAIL_API_KEY` typed into Vercel by you, then a redeploy and one test invite.
 - [x] Weekly briefing and alert emails built (2026-12-23). They start once `EMAIL_API_KEY`, `EMAIL_FROM`, `SUPABASE_SECRET_KEY` and `CRON_SECRET` are in Vercel.
 
 ## Settings in Vercel (yours, server-only values typed by you, never pasted in chat)
