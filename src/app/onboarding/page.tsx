@@ -2,14 +2,15 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { Logo } from "@/components/layout/logo";
+import { signOut } from "@/app/login/actions";
+import { Button } from "@/components/ui/button";
 import { Card, CardBody } from "@/components/ui/card";
 import { getSessionState } from "@/lib/auth/session";
 import { myPendingInvitations, myPendingRequest } from "@/lib/invitations";
 import { RequestAccessForm, WithdrawButton } from "./access-forms";
-import { CompanyForm } from "./company-form";
 import { InvitationList } from "./invitation-list";
 
-export const metadata: Metadata = { title: "Set up your company" };
+export const metadata: Metadata = { title: "Join your team" };
 
 async function Gate() {
   const state = await getSessionState();
@@ -47,27 +48,40 @@ async function Gate() {
           </CardBody>
         </Card>
       )}
-      <Card variant="glass">
-        <CardBody className="space-y-5">
-          <div>
-            <h2 className="text-xl font-bold tracking-tight">{invitations.length > 0 ? "Or set up a new company" : "Set up your company"}</h2>
-            <p className="mt-1 text-sm text-ink-600">You will be the Owner. You can invite your team afterwards from Settings.</p>
-            <p className="mt-2 text-sm text-ink-600">
-              Signed in as <span className="font-medium text-ink-900">{state.email}</span>. Invitations only show for this exact, confirmed address.
-            </p>
-          </div>
-          <CompanyForm />
-        </CardBody>
-      </Card>
-      <Card variant="glass">
-        <CardBody className="space-y-4">
-          <div>
-            <h2 className="text-lg font-bold tracking-tight">Join an existing company</h2>
-            <p className="mt-1 text-sm text-ink-600">Got a join code from a company Owner? Enter it and they will be asked to approve you.</p>
-          </div>
-          <RequestAccessForm />
-        </CardBody>
-      </Card>
+      {invitations.length === 0 && (
+        <Card variant="glass">
+          <CardBody className="space-y-4">
+            <div>
+              <h1 className="text-xl font-bold tracking-tight">You need an invitation</h1>
+              <p className="mt-1 text-sm text-ink-600">
+                Ask an Owner to invite <span className="font-medium break-all text-ink-900">{state.email}</span> in Settings. Then refresh this page to accept it.
+              </p>
+            </div>
+            {/* A plain form loads the page fresh from the server. */}
+            <form action="/onboarding" method="get">
+              <Button type="submit" className="w-full">
+                Check again
+              </Button>
+            </form>
+          </CardBody>
+        </Card>
+      )}
+      {invitations.length === 0 && (
+        <Card variant="glass">
+          <CardBody className="space-y-4">
+            <div>
+              <h2 className="text-lg font-bold tracking-tight">Have a join code?</h2>
+              <p className="mt-1 text-sm text-ink-600">Enter it and an Owner will be asked to approve you.</p>
+            </div>
+            <RequestAccessForm />
+          </CardBody>
+        </Card>
+      )}
+      <form action={signOut} className="text-center">
+        <button type="submit" className="inline-flex min-h-11 items-center rounded text-sm font-medium text-brand-600 underline-offset-2 hover:underline">
+          Sign out
+        </button>
+      </form>
     </div>
   );
 }

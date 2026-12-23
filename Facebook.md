@@ -613,6 +613,8 @@ Answered by you already are in section 1. These are small details I need **durin
 
 ## 15. Using this for other companies later
 
+**Not in use (2026-12-23): the app is for one company only.** Creating a company is switched off on the screen and in the database (migration `20261223000600_one_company_only.sql`). The notes below only apply if that changes.
+
 Already true today: every row is tied to a company and protected by row-level security, tokens are stored **per company**, and an Owner can create or join companies (invitations, join code).
 
 What changes to onboard **company #2** (no code change expected for steps 1 to 4):

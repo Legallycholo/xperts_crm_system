@@ -6,6 +6,8 @@ Live app: `https://xpertscrmsystem.vercel.app`
 Supabase project ref: `iosojcoyozrcqxqypttc`
 Vercel project: `xperts_crm_system`
 
+**Changed 2026-12-23: one company only.** Nobody can create a company any more. Parts of this file that say a new user creates one no longer apply: they accept an invitation, or use a join code and wait for an Owner.
+
 ## 1. What "solicitations" means here
 
 Two kinds of request can reach a company. The plan covers both.

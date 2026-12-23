@@ -36,7 +36,7 @@ Last updated: 2026-12-23 (everything is built; connecting accounts is what is le
 
 ## Later product decisions
 
-- [ ] Company switcher (one company per person today). Only if people need to belong to more than one company.
+- [x] Decided 2026-12-23: this app is for one company only, so no company switcher.
 
 ## Facebook.md plan (Google + Meta ads, leads, Stripe, month/quarter money, AI) — built 2026-12-23, not connected yet
 
@@ -75,6 +75,6 @@ Your answers are recorded in `Facebook.md` section 1. Claude's own phase checkli
 
 ### After it is live (yours)
 - [ ] Settings: choose your company time zone (it is UTC now, which can put an evening payment in the wrong day or month).
-- [ ] There are two separate companies with nearly the same name, one per account. Decide which one to keep; the two accounts do not see each other's data.
+- [x] One company only (2026-12-23): the duplicate is gone, and nobody can create another company.
 - [ ] Ads & traffic, Leads: confirm what counts as a lead, after Google is connected.
 - [ ] Integrations: create the website form address and give it to whoever runs the website.
