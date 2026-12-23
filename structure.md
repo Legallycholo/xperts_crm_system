@@ -1,6 +1,6 @@
 # Xperts CRM System: Implementation Plan
 
-Status: Phases 0 to 5 are built (see section 11). The app shows sample data until a company imports a CSV or connects Google. Google connectors, Claude answers and email sending need credentials that only the account owner can supply.
+Status: everything is built (see section 11). The app shows sample data until a company has real numbers. Google, Stripe, Facebook and email need credentials that only the account owner can supply.
 
 ## 1. Purpose
 
@@ -20,18 +20,17 @@ Decided:
 | # | Decision | Answer |
 |---|----------|--------|
 | 1 | Users and access | Multi-user sign-in with roles (Owner, Marketer, Viewer) |
-| 4 | Ad platforms | Google only (Google Ads + GA4). No Meta, TikTok or Klaviyo connectors for now |
+| 4 | Ad platforms | Google (Ads + GA4) and, since 2026-12-13, Facebook/Instagram. No TikTok or Klaviyo |
 
 Still open (defaults apply if not answered):
 
 | # | Decision | Default if not answered |
 |---|----------|--------------------------|
 | 2 | Data live from day one, or mock data first? | Mock data first (Phase 1), live connectors in Phase 2 |
-| 3 | Where do finances come from? (QuickBooks, Xero, Stripe, bank export, spreadsheet) | CSV/Google Sheets import first, then one accounting connector |
 | 5 | Hosting | Vercel (app) + Supabase (database/auth) |
 | 6 | Does the team already have a brand logo/typeface? | Inter font, placeholder wordmark |
 
-Decided since: Supabase for sign-in and database (project created by the owner).
+Decided since: finances come from Stripe (read only), typed cash and check entries, and CSV import. Supabase for sign-in and database (project created by the owner).
 
 ## 3. Recommended stack
 
@@ -157,7 +156,9 @@ Money is stored as integer minor units plus currency code. Raw API payloads are 
 | Google Analytics 4 | GA4 Data API via OAuth | Read-only scope; daily and intraday pulls |
 | Google Ads | Google Ads API via OAuth + developer token | Requires a developer token (approval can take days to weeks): start this application early |
 | Finance | CSV/Google Sheets import first; then QuickBooks/Xero/Stripe connector | Decision #3 |
-| Out of scope for now | Meta Ads, Klaviyo, TikTok, HubSpot | Advertising is Google-only today; revisit only if that changes |
+| Stripe | Restricted read-only key, signed webhook, daily reconcile | Payments, fees, refunds, disputes |
+| Facebook / Instagram ads | Marketing API with an `ads_read` token | See `Facebook.md` |
+| Out of scope for now | Klaviyo, TikTok, HubSpot | Revisit only if needed |
 
 Syncs run on a schedule, are idempotent (re-running does not duplicate rows), and surface failures on the Integrations page.
 
@@ -203,7 +204,10 @@ Syncs run on a schedule, are idempotent (re-running does not duplicate rows), an
 | Phase 5: flows planner (emails, waits, tasks per segment) | Done as plans only; nothing is sent until an email provider is connected |
 | Phase 5: notification bell, notification preferences, mobile quick add, offline page | Done. The offline page deliberately caches no company data |
 | Invitations the person accepts or declines; join-code access requests the Owner approves or rejects; forgot / reset password; resend confirmation | Done and tested against the live project (see `supa_base.md`) |
-| Invitation emails | Code is in place and switches on with `EMAIL_API_KEY` and `EMAIL_FROM` (Resend). Weekly-briefing emails: not started |
+| Invitation emails | Code is in place and switches on with `EMAIL_API_KEY` and `EMAIL_FROM` (Resend). Weekly briefing and alert emails use the same key |
+| Company money by month, quarter and year; read-only Stripe; leads; Facebook ads | Done (2026-12-23), tested on recorded examples. Not yet run against real accounts |
+| Creative Analyst, Channel Advisor, Lead Quality, Quarter Planner, AI Strategist, monthly AI limit | Done (2026-12-23). Claude is tested with stand-in answers, not billed calls |
+| Google sign-in and CAPTCHA | Built, hidden until their public settings exist |
 | Accessibility audit with axe, performance budget | See section 12 |
 
 ## 12. Testing and quality

@@ -2,7 +2,7 @@
 
 How this works: items you chose to do later live here. Ask "what was saved for later" and Claude shows this file. When something is finished, its box becomes `[x]` and gets a date.
 
-Last updated: 2026-12-12 (Facebook.md plan completed)
+Last updated: 2026-12-23 (everything is built; connecting accounts is what is left)
 
 ## Supabase (dashboard, yours)
 
@@ -21,22 +21,24 @@ Last updated: 2026-12-12 (Facebook.md plan completed)
 
 ## Needs you first, then Claude builds or wires it
 
-- [ ] CAPTCHA on the sign-in, sign-up and reset forms. Needs the public **site key** from the CAPTCHA step above. (Claude)
-- [ ] Invitation emails. Needs an email provider, then `EMAIL_API_KEY` and `EMAIL_FROM` set in Vercel by you. The code exists for Resend only. If you pick another provider, Claude rewrites `src/lib/email/send.ts`. Provider: not chosen yet.
-- [ ] Weekly briefing and alert emails. The Settings checkbox saves but nothing sends. Needs the email provider above. (Claude)
+- [x] CAPTCHA code on the sign-in, sign-up and reset forms (2026-12-23). To switch on, in this order: add `NEXT_PUBLIC_TURNSTILE_SITE_KEY` in Vercel, redeploy, then turn CAPTCHA on in Supabase. The other order locks everyone out.
+- [ ] Invitation emails. Needs an email provider, then `EMAIL_API_KEY` and `EMAIL_FROM` set in Vercel by you. The code exists for Resend only. Provider: Resend.
+- [x] Weekly briefing and alert emails built (2026-12-23). They start once `EMAIL_API_KEY`, `EMAIL_FROM`, `SUPABASE_SECRET_KEY` and `CRON_SECRET` are in Vercel.
 
 ## Settings in Vercel (yours, server-only values typed by you, never pasted in chat)
 
 - [ ] `NEXT_PUBLIC_APP_URL` = `https://xpertscrmsystem.vercel.app` (optional, makes it explicit).
 - [ ] `SUPABASE_SECRET_KEY`, `INTEGRATION_ENCRYPTION_KEY`, `CRON_SECRET` (needed for the Google connections and the daily sync).
 - [ ] `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_ADS_DEVELOPER_TOKEN` (and optionally `GOOGLE_ADS_LOGIN_CUSTOMER_ID`, `GOOGLE_ADS_API_VERSION`) to connect Google Analytics 4 and Google Ads. Not yet run against real Google accounts.
-- [ ] `ANTHROPIC_API_KEY` (and optionally `ANTHROPIC_MODEL`) for Claude answers in Ask AI. Without it the built-in rules answer.
+- [x] `ANTHROPIC_API_KEY` for Claude answers in Ask AI.
+- [ ] Delete the unused `Anthropic_key` variable, and replace the Anthropic keys that were pasted in chat.
+- [ ] Ask one question in Ask AI on the live site and check it says "Answered by Claude".
 
 ## Later product decisions
 
 - [ ] Company switcher (one company per person today). Only if people need to belong to more than one company.
 
-## Facebook.md plan (Google + Meta ads, leads, Stripe, month/quarter money, AI) — plan complete, nothing built
+## Facebook.md plan (Google + Meta ads, leads, Stripe, month/quarter money, AI) — built 2026-12-23, not connected yet
 
 Your answers are recorded in `Facebook.md` section 1. Claude's own phase checklist (F1 to F10) is in section 2. Implementation starts only when you say **go**.
 
@@ -69,4 +71,10 @@ Your answers are recorded in `Facebook.md` section 1. Claude's own phase checkli
 - [ ] Stripe restricted read-only key (test mode first), webhook endpoint and signing secret entered in the app form (never in chat). How customers pay (D4).
 
 ### Claude builds after "go"
-- [ ] F3 leads and conversions, F5 Meta data and sync, F6 Facebook dashboard, F8 month/quarter money, F9 AI agents, F10 hardening (see `Facebook.md` sections 2 and 17).
+- [x] F3 leads, F5 and F6 Facebook, F7 Stripe (read only), F8 month/quarter/year money, F9 AI advisors and spending limit, F10 checks (2026-12-23).
+
+### After it is live (yours)
+- [ ] Settings: choose your company time zone (it is UTC now, which can put an evening payment in the wrong day or month).
+- [ ] There are two separate companies with nearly the same name, one per account. Decide which one to keep; the two accounts do not see each other's data.
+- [ ] Ads & traffic, Leads: confirm what counts as a lead, after Google is connected.
+- [ ] Integrations: create the website form address and give it to whoever runs the website.

@@ -4,9 +4,15 @@ Marketing performance, finances and AI agents in one place, for desktop and phon
 
 ## Status
 
-Phases 0 to 5 are built. The app starts on **sample data** and switches to real numbers as soon as a company imports a CSV (Integrations page) or connects Google. Sign-in, companies, roles, budgets, expenses, revenue, contacts, segments, deals, flows, AI agent results and alerts all live in Supabase (Postgres with row-level security).
+Everything in `structure.md` and `Facebook.md` is built. Pages show labelled **sample data** until the company has real numbers, from a CSV import, a hand-typed entry or a connection.
 
-What needs your credentials before it can run against real services: Google Analytics 4 and Google Ads connections, the daily sync, Claude-powered Ask AI answers and any email sending. Without them the app still works with CSV import and the built-in rule-based agents.
+- **Money:** month, quarter and year, against the period before and the same period last year. Profit is money received minus all recorded costs. Ad spend is counted once. This is a cash-basis management view in US dollars, not tax bookkeeping.
+- **Stripe, read only:** payments, fees, refunds and disputes. The app never charges, refunds or sends invoices.
+- **Leads:** calls, forms and other conversions, with cost per lead. A website form can post straight into Customers.
+- **Facebook:** each ad and video ranked by cost per result.
+- **AI:** rule-based advisors, plus Claude on top within a monthly limit. It only suggests; a person decides.
+
+Not yet proven against the real services: Google, Stripe and Facebook connections are tested on recorded examples only. What is left to connect is in `checklist.md`.
 
 ## Run it
 
@@ -19,7 +25,7 @@ npm run lint
 npm run build
 ```
 
-Pages: Home, Ads & traffic (`/marketing`: Google Ads and Analytics), Money, Customers (contacts, segments, deals), AI Agents, Flows, Integrations, Settings, and `/design` (Owner only), the living style guide with every color, glass level, animation and component.
+Pages: Home, Ads & traffic (`/marketing`: Google Ads, Leads and Website), Facebook, Money, Customers (contacts, segments, deals), AI Agents, Flows, Integrations, Settings, and `/design` (Owner only), the living style guide with every color, glass level, animation and component.
 
 On phones the app uses a floating glass tab bar (Home, Ads, Ask AI, Money, Customers), a side drawer from the menu button or a swipe from the left edge, swipeable sub-tabs and pull to refresh. Desktop uses a glass sidebar that collapses to an icon rail.
 
@@ -31,7 +37,7 @@ The schema lives in `supabase/migrations/` and is already applied to the project
 2. Keep **Confirm email** turned on. Invitations are only accepted for confirmed email addresses.
 3. Before real users arrive, add a custom SMTP provider: the built-in email sender is limited to a few emails per hour.
 
-Team flow: an Owner invites an email address with a role in Settings. If that person already has a confirmed account they join immediately; otherwise they join when they create an account with that address and confirm it. Invitation emails are not sent by the app yet, so tell the person to sign up.
+Team flow: an Owner invites an email address with a role in Settings. If that person already has a confirmed account they join immediately; otherwise they join when they create an account with that address and confirm it. The app emails the invitation once `EMAIL_API_KEY` and `EMAIL_FROM` are set; until then, tell the person to sign up.
 
 ## Where things live
 
@@ -41,6 +47,8 @@ Team flow: an Owner invites an email address with a role in Settings. If that pe
 - `src/lib/data/` the dataset layer: sample generator, database loader and the pure calculations every page uses
 - `src/lib/agents/` rule-based agents, the read-only tool layer and the optional Claude client
 - `src/lib/google/` GA4 and Google Ads connectors, OAuth and token encryption; `src/app/api/` OAuth and cron routes
+- `src/lib/finance/`, `src/lib/stripe/` company money and the read-only Stripe sync; `src/lib/leads/`; `src/lib/meta/`, `src/lib/facebook/` the Facebook sync and its ranking; `src/lib/sync.ts` picks the right sync
+- `src/lib/email/` sending, plus the weekly briefing and alerts
 - `src/lib/import/` CSV parsing for each import kind
 - `src/lib/crm/`, `src/lib/flows/` segments, contact loading and flow step validation
 - `src/lib/auth/roles.ts` the Owner, Marketer and Viewer permission model, and `session.ts` which loads the signed-in user's role from the database
@@ -49,7 +57,7 @@ Team flow: an Owner invites an email address with a role in Settings. If that pe
 
 ## Environment variables
 
-See `.env.example`. Only the two Supabase values are required. Server-only keys (`SUPABASE_SECRET_KEY`, `INTEGRATION_ENCRYPTION_KEY`, `CRON_SECRET`, `EMAIL_API_KEY`, Google and Anthropic keys) must be set in your hosting provider and never in a `NEXT_PUBLIC_` variable. `vercel.json` schedules the daily sync at 06:17 UTC; the endpoint requires `CRON_SECRET`.
+See `.env.example`. Only the two Supabase values are required. Server-only keys (`SUPABASE_SECRET_KEY`, `INTEGRATION_ENCRYPTION_KEY`, `CRON_SECRET`, `EMAIL_API_KEY`, Google and Anthropic keys) must be set in your hosting provider and never in a `NEXT_PUBLIC_` variable. `vercel.json` schedules the daily job (syncs, then emails) at 06:17 UTC; the endpoint requires `CRON_SECRET`.
 
 Sign-up, sign-in, invitations and access requests need a few settings in the Supabase dashboard (Site URL, redirect URLs, an email sender). The step-by-step list is in `supa_base.md`.
 
@@ -57,5 +65,9 @@ Sign-up, sign-in, invitations and access requests need a few settings in the Sup
 
 1. In Google Cloud, create an OAuth client (Web application) and enable the Google Analytics Data API, Google Analytics Admin API and Google Ads API. Add `<your app URL>/api/integrations/google/callback` as an authorised redirect URI.
 2. Apply for a Google Ads developer token (API Center in a manager account). Approval can take days or weeks. Until then use CSV import for ads data.
-3. Check the current Google Ads API version and set `GOOGLE_ADS_API_VERSION`.
+3. The app uses Google Ads API v26. Google retires versions about a year after release; `GOOGLE_ADS_API_VERSION` changes it without new code.
 4. Add the variables, then press Connect on the Integrations page.
+
+## Stripe and Facebook
+
+Both need `SUPABASE_SECRET_KEY` and `INTEGRATION_ENCRYPTION_KEY` on the server. The Owner then pastes a restricted, read-only Stripe key or a Facebook `ads_read` token on the Integrations page, where it is stored encrypted. The page shows the webhook address to add in Stripe.

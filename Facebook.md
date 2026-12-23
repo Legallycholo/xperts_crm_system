@@ -72,19 +72,19 @@ Tick a box only when the step is done **and** its acceptance check passed. Ask "
 - [ ] GA4 connected and synced
 - [ ] Google Ads connected and synced
 - [ ] Sample-data banners disappear, real numbers show
-- [ ] Claude: "what is connected" status panel (yes/no only, no secrets)
+- [x] Claude: "what is connected" status panel (yes/no only, no secrets) (2026-12-23): the Integrations page shows it and names what is missing
 
 ### Phase F2: Google sign-in for the team
 - [ ] Separate OAuth client for sign-in; Google provider turned on in Supabase (5.2)
-- [ ] Claude: "Continue with Google" button on sign-in and sign-up (5.3)
+- [x] Claude: "Continue with Google" button on sign-in and sign-up (5.3) (2026-12-23): hidden until `NEXT_PUBLIC_GOOGLE_SIGN_IN=on`
 - [ ] Invitation and join-code flows tested with a Google account
 - [ ] Email and password still work
 
 ### Phase F3: Leads and conversions (Google first)
-- [ ] Conversion mapping table and settings screen (6.3)
-- [ ] Google Ads and GA4 syncs split conversions by action (calls vs forms vs website calls)
-- [ ] Lead dashboard section: leads by type, cost per lead (6.5)
-- [ ] Optional website form intake endpoint (6.4)
+- [x] Conversion mapping table and settings screen (6.3) (2026-12-23)
+- [x] Google Ads and GA4 syncs split conversions by action (calls vs forms vs website calls) (2026-12-23)
+- [x] Lead dashboard section: leads by type, cost per lead (6.5) (2026-12-23)
+- [x] Optional website form intake endpoint (6.4) (2026-12-23)
 
 ### Phase F4: Meta access (you)
 - [ ] Meta ad account ID and Business Manager confirmed
@@ -92,40 +92,40 @@ Tick a box only when the step is done **and** its acceptance check passed. Ask "
 - [ ] Token entered in the app (never in chat)
 
 ### Phase F5: Meta data in the database (Claude)
-- [ ] Migration `meta_ads`, `meta_ad_daily`, `meta_dimension_daily`, provider `meta_ads` (8.1)
-- [ ] Meta client with paging, retries, rate-limit handling (8.2)
-- [ ] Daily sync plus "Sync now" (8.3), unit tests on fixtures
+- [x] Migration `meta_ads`, `meta_ad_daily`, `meta_dimension_daily`, provider `meta_ads` (8.1) (2026-12-23)
+- [x] Meta client with paging, retries, rate-limit handling (8.2) (2026-12-23)
+- [x] Daily sync plus "Sync now" (8.3), unit tests on fixtures (2026-12-23)
 - [ ] Live backfill (90 days)
 
 ### Phase F6: Facebook dashboard (Claude)
-- [ ] Facebook page: KPIs, trend, winning videos, funnel, fatigue (7)
-- [ ] Sample mode before connecting
-- [ ] 390 px layout, accessibility clean
+- [x] Facebook page: KPIs, trend, winning videos, funnel, fatigue (7) (2026-12-23)
+- [x] Sample mode before connecting (2026-12-23)
+- [x] 390 px layout, accessibility clean (2026-12-23)
 
 ### Phase F7: Stripe (you set up the key; Claude builds)
 - [ ] Stripe restricted read-only key created (10.2)
 - [ ] Webhook endpoint registered, signing secret saved (10.3)
-- [ ] Migration `payments` and unified revenue view (10.5)
-- [ ] Backfill 12 months, webhook live, nightly reconcile
+- [x] Migration `payments` and unified revenue view (10.5) (2026-12-23)
+- [ ] Backfill 12 months, webhook live, nightly reconcile (built and tested on fixtures; needs the real key)
 - [ ] Test mode run first, then live
-- [ ] Customers matched to CRM contacts; "lead to paid job" funnel (10.6)
+- [ ] (Matching is built; the "lead to paid job" funnel waits for real data) Customers matched to CRM contacts; "lead to paid job" funnel (10.6)
 
 ### Phase F8: Money by month and quarter (Claude)
-- [ ] Month and quarter ranges, Q1 to Q4, year picker, comparison (11.1)
-- [ ] Profit view with Stripe fees and refunds (11.2)
-- [ ] Budgets vs actual per platform (11.3)
+- [x] Month and quarter ranges, Q1 to Q4, year picker, comparison (11.1) (2026-12-23)
+- [x] Profit view with Stripe fees and refunds (11.2) (2026-12-23)
+- [x] Budgets vs actual per platform (11.3) (2026-12-23)
 
 ### Phase F9: AI on the Anthropic Console (Claude)
-- [ ] `ai_usage` log and cap (12.4)
-- [ ] Creative Analyst, Cross-channel Budget Advisor, Quarter Planner (12.2)
-- [ ] Existing agents use Claude when the key is set (12.3)
-- [ ] Injection, cap and fallback tests (12.5)
+- [x] `ai_usage` log and cap (12.4) (2026-12-23): default $10 a month, Owner can change it in Settings
+- [x] Creative Analyst, Cross-channel Budget Advisor, Quarter Planner (12.2) (2026-12-23), plus Lead Quality
+- [x] Existing agents use Claude when the key is set (12.3) (2026-12-23): one AI Strategist reads all their notes in a single call, which costs less than one call per agent
+- [x] Injection, cap and fallback tests (12.5) (2026-12-23)
 
 ### Phase F10: Hardening and release
-- [ ] RLS tests for every new table; security and performance advisors
-- [ ] Browser end-to-end test with throwaway data, then cleanup
-- [ ] `structure.md`, `README.md`, `.env.example`, `checklist.md` updated
-- [ ] Committed, pushed, Vercel deployment verified
+- [x] RLS tests for every new table; security and performance advisors (2026-12-23)
+- [x] Browser end-to-end test with throwaway data, then cleanup (2026-12-23)
+- [x] `structure.md`, `README.md`, `.env.example`, `checklist.md` updated (2026-12-23)
+- [x] Committed, pushed, Vercel deployment verified (2026-12-23)
 
 ---
 
