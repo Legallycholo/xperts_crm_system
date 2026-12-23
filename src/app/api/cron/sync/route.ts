@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
+import { sendDailyEmails } from "@/lib/email/daily";
 import { hasServiceKey } from "@/lib/env";
 import { syncIntegration } from "@/lib/sync";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -26,5 +27,7 @@ export async function GET(request: NextRequest) {
     const r = await syncIntegration(admin, i.id);
     results.push({ id: i.id, ok: r.ok, rows: r.rows });
   }
-  return NextResponse.json({ synced: results.length, failed: results.filter((r) => !r.ok).length });
+  // After the sync, so the emails carry today's numbers.
+  const emails = await sendDailyEmails(admin);
+  return NextResponse.json({ emails, synced: results.length, failed: results.filter((r) => !r.ok).length });
 }

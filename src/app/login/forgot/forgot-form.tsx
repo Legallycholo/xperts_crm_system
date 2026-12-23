@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { Captcha } from "@/components/auth/captcha";
 import { Button } from "@/components/ui/button";
 import { requestPasswordReset, type AuthState } from "../actions";
 
@@ -22,6 +23,7 @@ export function ForgotForm() {
         )}
         {state.message && <p className="rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-900">{state.message}</p>}
       </div>
+      <Captcha attempt={state} />
       <Button type="submit" className="h-12 w-full text-base" loading={pending}>
         Send reset link
       </Button>
