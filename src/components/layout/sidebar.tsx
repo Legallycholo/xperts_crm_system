@@ -11,7 +11,7 @@ import { useSession } from "@/components/session-provider";
 import { cn } from "@/lib/utils";
 import { Logo } from "./logo";
 import { SignOutButton } from "./sign-out-button";
-import { AI_ITEMS, TABS, WORKSPACE_ITEMS, directionTo, isActive, type NavItem } from "./nav-config";
+import { AI_ITEMS, MORE_ITEMS, TABS, WORKSPACE_ITEMS, directionTo, isActive, type NavItem } from "./nav-config";
 import { useShell } from "./shell-provider";
 import { useNavHref } from "./use-nav-href";
 
@@ -106,7 +106,7 @@ export function Sidebar() {
         />
         <ul className="relative">
           {group("Main")}
-          {items(TABS)}
+          {items(TABS.flatMap((t) => [t, ...MORE_ITEMS.filter((m) => m.section === t.section)]))}
           {group("AI")}
           {items(AI_ITEMS)}
           {group("Workspace")}

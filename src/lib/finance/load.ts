@@ -20,6 +20,7 @@ export async function hasFinanceData(supabase: Supa, companyId: string): Promise
     supabase.from("revenue_entries").select("id").eq("company_id", companyId).limit(1),
     supabase.from("expenses").select("id").eq("company_id", companyId).limit(1),
     supabase.from("ad_daily_stats").select("campaign_id").eq("company_id", companyId).limit(1),
+    supabase.from("meta_ad_daily").select("ad_id").eq("company_id", companyId).limit(1),
   ]);
   const failed = found.find((r) => r.error);
   if (failed?.error) throw new Error(failed.error.message);

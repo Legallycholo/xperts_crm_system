@@ -3,8 +3,10 @@
 import { revalidatePath } from "next/cache";
 import type { ActionState } from "@/lib/action-state";
 import { NOT_ALLOWED_OWNER, NOT_ALLOWED_WRITE, canWrite, requireSession } from "@/lib/auth/guard";
-import { hasServiceKey, stripeReady } from "@/lib/env";
+import { hasServiceKey, storesKeys } from "@/lib/env";
 import { accountChoices } from "@/lib/google/sync";
+import { encryptSecret } from "@/lib/google/crypto";
+import { MetaError, readableAccounts, type MetaAccount } from "@/lib/meta/client";
 import { StripeError, keyMode } from "@/lib/stripe/client";
 import { listTransactions, packSecret, readSecret } from "@/lib/stripe/sync";
 import { syncIntegration } from "@/lib/sync";
@@ -224,7 +226,7 @@ export async function disconnectIntegration(_prev: ActionState, formData: FormDa
 export async function connectStripe(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const session = await requireSession();
   if (session.role !== "owner") return NOT_ALLOWED_OWNER;
-  if (!stripeReady()) return { error: "Stripe is not set up on this server yet. An administrator needs to add the server keys." };
+  if (!storesKeys()) return { error: "Stripe is not set up on this server yet. An administrator needs to add the server keys." };
 
   const key = String(formData.get("key") ?? "").trim();
   const mode = keyMode(key);
@@ -276,7 +278,7 @@ export async function saveStripeWebhook(_prev: ActionState, formData: FormData):
   const session = await requireSession();
   if (session.role !== "owner") return NOT_ALLOWED_OWNER;
   const integration = await ownIntegration(session.companyId, formData.get("id"));
-  if (!integration || integration.provider !== "stripe" || !stripeReady()) return { error: "We could not find that connection." };
+  if (!integration || integration.provider !== "stripe" || !storesKeys()) return { error: "We could not find that connection." };
   const webhookSecret = String(formData.get("secret") ?? "").trim();
   if (!/^whsec_[A-Za-z0-9+/=_-]{16,200}$/.test(webhookSecret)) return { error: "Enter the signing secret. It starts with whsec_." };
 
@@ -291,6 +293,59 @@ export async function saveStripeWebhook(_prev: ActionState, formData: FormData):
   }
   revalidatePath("/integrations");
   return { ok: true, message: "Live updates are on." };
+}
+
+// ---- Facebook (read only) -------------------------------------------------------
+
+/** Check a read-only token, pick the ad account, then store the token encrypted. It is never shown again. */
+export async function connectMeta(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const session = await requireSession();
+  if (session.role !== "owner") return NOT_ALLOWED_OWNER;
+  if (!storesKeys()) return { error: "Facebook is not set up on this server yet. An administrator needs to add the server keys." };
+
+  const token = String(formData.get("token") ?? "").trim();
+  const wanted = String(formData.get("account") ?? "").replace(/\D/g, "");
+  if (!/^[A-Za-z0-9]{40,600}$/.test(token)) return { error: "Paste the whole token. It starts with EAA." };
+  let accounts: MetaAccount[];
+  try {
+    accounts = await readableAccounts(token);
+  } catch (e) {
+    return { error: e instanceof MetaError ? e.message : "We could not reach Facebook. Please try again." };
+  }
+  if (accounts.length === 0) return { error: "This token cannot see any ad account. In Business settings, give the system user access to your ad account." };
+  const account = wanted ? accounts.find((a) => a.account_id === wanted) : accounts.length === 1 ? accounts[0] : undefined;
+  if (!account) {
+    const list = accounts.slice(0, 8).map((a) => `${a.name ?? "Ad account"} (${a.account_id})`).join(", ");
+    return { error: wanted ? `This token cannot see that ad account. It can see: ${list}.` : `This token can see more than one ad account. Enter the ID of the one to use: ${list}.` };
+  }
+  if (account.currency && account.currency !== "USD") return { error: `That ad account uses ${account.currency}. The app only adds up US dollars.` };
+
+  const admin = createAdminClient();
+  const { data: existing } = await admin.from("integrations").select("id, external_account_id").eq("company_id", session.companyId).eq("provider", "meta_ads").maybeSingle();
+  const { data: old } = await admin.from("meta_ads").select("id").eq("company_id", session.companyId).limit(1);
+  const same = existing?.external_account_id === account.account_id;
+  const { data: saved, error } = await admin
+    .from("integrations")
+    .upsert(
+      { company_id: session.companyId, provider: "meta_ads", status: "connected", external_account_id: account.account_id, external_account_name: (account.name ?? "Facebook ad account").slice(0, 200), last_error: null, ...(same ? {} : { backfill_done: false, sync_cursor: null, last_sync_at: null }) },
+      { onConflict: "company_id,provider" },
+    )
+    .select("id")
+    .single();
+  if (error || !saved) return { error: "We could not save the connection. Please try again." };
+  const { error: secretError } = await admin.from("integration_secrets").upsert({ integration_id: saved.id, secret_enc: encryptSecret(token), updated_at: new Date().toISOString() });
+  if (secretError) {
+    if (!existing) await admin.from("integrations").delete().eq("id", saved.id);
+    return { error: "We could not save the token. Please try again." };
+  }
+  // Two ad accounts must never be added together, so numbers from another account are cleared and read again.
+  if (!same && old?.length) {
+    await admin.from("meta_ads").delete().eq("company_id", session.companyId);
+    await admin.from("meta_dimension_daily").delete().eq("company_id", session.companyId);
+    await admin.from("meta_reach").delete().eq("company_id", session.companyId);
+  }
+  revalidatePath("/", "layout");
+  return { ok: true, message: "Facebook connected. Press Sync now to read your ads." };
 }
 
 // ---- Website form ---------------------------------------------------------------

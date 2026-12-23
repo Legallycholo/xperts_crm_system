@@ -17,6 +17,8 @@ type Day = string;
 export type InvitationStatus = "pending" | "accepted" | "declined" | "revoked";
 export type AccessRequestStatus = "pending" | "approved" | "rejected" | "withdrawn";
 
+type MetaTotals = { spend: number; impressions: number; link_clicks: number; leads: number; results: number; result_value: number; video_starts: number; video_3s: number; video_thruplays: number; video_p25: number; video_p50: number; video_p75: number; video_p100: number; watch_seconds: number };
+
 export type Database = {
   __InternalSupabase: {
     PostgrestVersion: "17.1";
@@ -37,6 +39,10 @@ export type Database = {
       payments: Tbl<{ id: Id; company_id: Id; stripe_id: string; charge_id: string | null; customer_id: string | null; kind: string; amount: number; fee: number; net: number; currency: string; livemode: boolean; paid_at: Ts; contact_id: Id | null; contact_link: string | null; created_at: Ts }, "id" | "charge_id" | "customer_id" | "fee" | "contact_id" | "contact_link" | "created_at">;
       conversion_actions: Tbl<{ id: Id; company_id: Id; source: string; external_id: string; name: string; label: string; kind: string; counts_as_lead: boolean; confirmed: boolean; created_at: Ts }, "id" | "kind" | "counts_as_lead" | "confirmed" | "created_at">;
       conversion_daily: Tbl<{ id: number; company_id: Id; action_id: Id; campaign_id: Id | null; stat_date: Day; conversions: number; value: number }, "id" | "campaign_id" | "conversions" | "value">;
+      meta_ads: Tbl<{ id: Id; company_id: Id; external_id: string; name: string; campaign_external_id: string; campaign_name: string; adset_name: string | null; status: string; objective: string | null; result_type: string; creative_type: string; thumbnail_url: string | null; frequency_7d: number | null; frequency_prev_7d: number | null; created_at: Ts }, "id" | "campaign_external_id" | "campaign_name" | "adset_name" | "status" | "objective" | "result_type" | "creative_type" | "thumbnail_url" | "frequency_7d" | "frequency_prev_7d" | "created_at">;
+      meta_ad_daily: Tbl<{ company_id: Id; ad_id: Id; stat_date: Day } & MetaTotals, keyof MetaTotals>;
+      meta_dimension_daily: Tbl<{ company_id: Id; stat_date: Day; dimension: string; value: string; spend: number; impressions: number; link_clicks: number; leads: number }, "spend" | "impressions" | "link_clicks" | "leads">;
+      meta_reach: Tbl<{ company_id: Id; range_key: string; through: Day; reach: number; frequency: number }, "reach" | "frequency">;
       lead_intake: Tbl<{ company_id: Id; key_hash: string; created_at: Ts; last_lead_at: Ts | null }, "created_at" | "last_lead_at">;
       sync_runs: Tbl<{ id: Id; company_id: Id; provider: string; started_at: Ts; finished_at: Ts | null; status: string; rows_written: number; error: string | null }, "id" | "started_at" | "finished_at" | "status" | "rows_written" | "error">;
       agent_runs: Tbl<{ id: Id; company_id: Id; agent: string; status: string; triggered_by: Id | null; range_key: string | null; data_through: Day | null; model: string | null; input_summary: Json; output: Json; error: string | null; created_at: Ts }, "id" | "status" | "triggered_by" | "range_key" | "data_through" | "model" | "input_summary" | "output" | "error" | "created_at">;
@@ -91,6 +97,9 @@ export type Database = {
     Functions: {
       finance_lines: { Args: { p_company: string; p_from: string; p_to: string }; Returns: { month: Day; kind: string; label: string; amount: number; entries: number }[] };
       finance_possible_duplicates: { Args: { p_company: string }; Returns: { entry_id: Id; earned_on: Day; source: string; method: string; amount: number; stripe_paid_on: Day }[] };
+      meta_ad_totals: { Args: { p_company: string; p_from: string; p_to: string }; Returns: ({ ad_id: Id } & MetaTotals)[] };
+      meta_trend: { Args: { p_company: string; p_from: string; p_to: string }; Returns: { stat_date: Day; spend: number; leads: number }[] };
+      meta_breakdown: { Args: { p_company: string; p_from: string; p_to: string }; Returns: { dimension: string; value: string; spend: number; impressions: number; link_clicks: number; leads: number }[] };
       lead_totals: { Args: { p_company: string; p_from: string; p_to: string }; Returns: { source: string; kind: string; label: string; campaign_id: Id | null; campaign: string | null; leads: number }[] };
       lead_trend: { Args: { p_company: string; p_from: string; p_to: string }; Returns: { stat_date: Day; source: string; leads: number }[] };
       intake_lead: { Args: { p_key_hash: string; p_name: string; p_email: string | null; p_phone: string | null; p_message: string | null; p_source: string; p_click_id: string | null; p_note: string | null }; Returns: string };

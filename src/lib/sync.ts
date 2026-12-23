@@ -1,6 +1,7 @@
 import "server-only";
 import { runAnomalyCheck } from "@/lib/agents/run";
 import { syncGa4, syncGoogleAds } from "@/lib/google/sync";
+import { syncMeta } from "@/lib/meta/sync";
 import { syncStripe } from "@/lib/stripe/sync";
 import type { AdminClient } from "@/lib/supabase/admin";
 
@@ -21,12 +22,13 @@ export async function syncIntegration(admin: AdminClient, integrationId: string)
     if (i.provider === "ga4") rows = await syncGa4(admin, google);
     else if (i.provider === "google_ads") rows = await syncGoogleAds(admin, google);
     else if (i.provider === "stripe") ({ rows, more } = await syncStripe(admin, i));
+    else if (i.provider === "meta_ads") ({ rows, more } = await syncMeta(admin, google));
     else throw new Error("This connection type cannot be synced yet.");
 
     await admin.from("integrations").update({ status: "connected", last_sync_at: new Date().toISOString(), last_error: null }).eq("id", i.id);
     await finish({ status: "success", rows_written: rows });
     // New ad data just landed: let the Anomaly Watcher look at it. A failure here must not fail the sync.
-    if (i.provider !== "stripe") await runAnomalyCheck(admin, i.company_id).catch(() => 0);
+    if (i.provider === "ga4" || i.provider === "google_ads") await runAnomalyCheck(admin, i.company_id).catch(() => 0);
     return { ok: true, rows, more };
   } catch (e) {
     const reauth = Boolean((e as { reauth?: boolean } | null)?.reauth);

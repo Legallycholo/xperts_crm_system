@@ -42,6 +42,7 @@ export default async function MarketingPage({ searchParams }: Props) {
     { href: `/marketing?range=${range}&view=ads`, label: "Google Ads", active: view === "ads" },
     { href: `/marketing?range=${range}&view=leads`, label: "Leads", active: view === "leads" },
     { href: `/marketing?range=${range}&view=analytics`, label: "Website", active: view === "analytics" },
+    { href: `/facebook?range=${range}`, label: "Facebook", active: false },
   ];
 
   return (

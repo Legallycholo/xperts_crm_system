@@ -13,7 +13,7 @@ import { useToast } from "@/components/ui/toast";
 import { ROLES } from "@/lib/auth/roles";
 import { cn } from "@/lib/utils";
 import { Logo } from "./logo";
-import { AI_ITEMS, TABS, WORKSPACE_ITEMS, directionTo, isActive, type NavItem } from "./nav-config";
+import { AI_ITEMS, MORE_ITEMS, TABS, WORKSPACE_ITEMS, directionTo, isActive, type NavItem } from "./nav-config";
 import { haptic, useShell } from "./shell-provider";
 import { SignOutButton } from "./sign-out-button";
 import { useNavHref } from "./use-nav-href";
@@ -166,7 +166,7 @@ export function Drawer({ status }: { status?: ReactNode }) {
           <nav aria-label="All sections" className="space-y-5">
             <section>
               <h3 className="px-3 pb-1 text-xs font-semibold tracking-wide text-ink-600 uppercase">Main</h3>
-              <ul className="space-y-0.5">{TABS.map(link)}</ul>
+              <ul className="space-y-0.5">{TABS.flatMap((t) => [t, ...MORE_ITEMS.filter((m) => m.section === t.section)]).map(link)}</ul>
             </section>
             <section>
               <h3 className="px-3 pb-1 text-xs font-semibold tracking-wide text-ink-600 uppercase">AI</h3>

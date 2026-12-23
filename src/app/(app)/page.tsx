@@ -56,7 +56,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       {ds.isSample && <SampleBanner dataThrough={dataThrough(ds)} />}
 
       <section aria-label="Key numbers" tabIndex={0} className="kpi-row grid grid-cols-2 gap-3 lg:grid-cols-5">
-        <KpiCard label="Ad spend" value={formatCurrency(c.spend)} delta={pctChange(c.spend, p?.spend)} lowerIsBetter />
+        <KpiCard label="Google Ads spend" value={formatCurrency(c.spend)} delta={pctChange(c.spend, p?.spend)} lowerIsBetter />
         <KpiCard label="Attributed revenue" value={formatCurrency(c.revenue)} delta={pctChange(c.revenue, p?.revenue)} />
         <KpiCard label="Return on ad spend" value={formatMultiple(roas(c.revenue, c.spend))} delta={p ? pctChange(roas(c.revenue, c.spend), roas(p.revenue, p.spend)) : null} />
         <KpiCard label="Cost per conversion" value={formatCurrencyCents(cpa(c.spend, c.conversions))} delta={p ? pctChange(cpa(c.spend, c.conversions), cpa(p.spend, p.conversions)) : null} lowerIsBetter />

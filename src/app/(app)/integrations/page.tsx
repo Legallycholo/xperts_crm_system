@@ -4,6 +4,7 @@ import { Can } from "@/components/can";
 import { AccountPicker, DisconnectButton, SyncButton } from "@/components/integrations/connection-controls";
 import { ImportForm } from "@/components/integrations/import-form";
 import { IntakeCard } from "@/components/integrations/intake-card";
+import { MetaCard } from "@/components/integrations/meta-card";
 import { StripeCard } from "@/components/integrations/stripe-card";
 import { Badge } from "@/components/ui/badge";
 import { buttonStyles } from "@/components/ui/button-styles";
@@ -12,7 +13,7 @@ import { DataTable } from "@/components/ui/data-table";
 import { PageHeader } from "@/components/ui/page-header";
 import { canWrite, requireSession } from "@/lib/auth/guard";
 import { siteOrigin } from "@/lib/site-origin";
-import { googleReady, hasServiceKey, missingForGoogle, missingForStripe } from "@/lib/env";
+import { googleReady, hasServiceKey, missingForGoogle, missingForKeys } from "@/lib/env";
 import { accountChoices } from "@/lib/google/sync";
 import { IMPORT_KINDS } from "@/lib/import/schemas";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -50,6 +51,7 @@ export default async function IntegrationsPage({ searchParams }: { searchParams:
   ]);
   const isOwner = session.role === "owner";
   const { data: intake } = isOwner ? await supabase.from("lead_intake").select("created_at, last_lead_at").eq("company_id", session.companyId).maybeSingle() : { data: null };
+  const meta = (integrations ?? []).find((i) => i.provider === "meta_ads");
   const stripe = (integrations ?? []).find((i) => i.provider === "stripe");
 
   // Newly connected accounts need a choice of property / customer; the list comes from Google using the stored token.
@@ -130,7 +132,8 @@ export default async function IntegrationsPage({ searchParams }: { searchParams:
             </Card>
           );
         })}
-        <StripeCard row={stripe} isOwner={isOwner} canSync={canWrite(session)} missing={missingForStripe()} webhookUrl={stripe ? `${await siteOrigin()}/api/stripe/webhook/${stripe.id}` : ""} lastSync={when(stripe?.last_sync_at ?? null)} />
+        <MetaCard row={meta} isOwner={isOwner} canSync={canWrite(session)} missing={missingForKeys()} lastSync={when(meta?.last_sync_at ?? null)} />
+        <StripeCard row={stripe} isOwner={isOwner} canSync={canWrite(session)} missing={missingForKeys()} webhookUrl={stripe ? `${await siteOrigin()}/api/stripe/webhook/${stripe.id}` : ""} lastSync={when(stripe?.last_sync_at ?? null)} />
       </section>
 
       {isOwner && <IntakeCard createdAt={intake?.created_at ?? null} lastLead={when(intake?.last_lead_at ?? null)} ready={hasServiceKey()} />}

@@ -6,9 +6,9 @@ export const hasGoogleOAuth = () => Boolean(process.env.GOOGLE_CLIENT_ID && proc
 export const hasAdsDeveloperToken = () => Boolean(process.env.GOOGLE_ADS_DEVELOPER_TOKEN);
 export const hasAiKey = () => Boolean(process.env.ANTHROPIC_API_KEY);
 
-/** Stripe needs no app-wide key: the Owner enters a restricted key, which is stored encrypted. */
-export const stripeReady = () => hasEncryptionKey() && hasServiceKey();
-export const missingForStripe = () => [...(hasEncryptionKey() ? [] : ["INTEGRATION_ENCRYPTION_KEY"]), ...(hasServiceKey() ? [] : ["SUPABASE_SECRET_KEY"])];
+/** Stripe and Facebook need no app-wide key: the Owner enters a read-only one, which is stored encrypted. */
+export const storesKeys = () => hasEncryptionKey() && hasServiceKey();
+export const missingForKeys = () => [...(hasEncryptionKey() ? [] : ["INTEGRATION_ENCRYPTION_KEY"]), ...(hasServiceKey() ? [] : ["SUPABASE_SECRET_KEY"])];
 
 /** Google sign-in for connectors needs OAuth credentials, the encryption key and the server-side Supabase key. */
 export function googleReady(provider: "ga4" | "google_ads"): boolean {

@@ -1,4 +1,4 @@
-import { Bot, GitBranch, House, Megaphone, Palette, Plug, Settings, Users, Wallet, type LucideIcon } from "lucide-react";
+import { Bot, Clapperboard, GitBranch, House, Megaphone, Palette, Plug, Settings, Users, Wallet, type LucideIcon } from "lucide-react";
 
 export type Section = "home" | "ads" | "money" | "customers" | "ai" | "other";
 
@@ -22,6 +22,9 @@ export const TABS: NavItem[] = [
   { href: "/customers", label: "Customers", icon: Users, section: "customers", iconClass: "ti-customers" },
 ];
 
+/** Pages that belong to a tab but have no room in the phone bar. */
+export const MORE_ITEMS: NavItem[] = [{ href: "/facebook", label: "Facebook", icon: Clapperboard, section: "ads" }];
+
 /** Everything else lives in the drawer (phone) and the lower sidebar groups (desktop). */
 export const AI_ITEMS: NavItem[] = [
   { href: "/agents", label: "AI Agents", icon: Bot, section: "ai" },
@@ -34,7 +37,7 @@ export const WORKSPACE_ITEMS: NavItem[] = [
   { href: "/design", label: "Design system", icon: Palette, section: "other", ownerOnly: true },
 ];
 
-export const ALL_ITEMS: NavItem[] = [...TABS, ...AI_ITEMS, ...WORKSPACE_ITEMS];
+export const ALL_ITEMS: NavItem[] = [...TABS, ...MORE_ITEMS, ...AI_ITEMS, ...WORKSPACE_ITEMS];
 
 export function isActive(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
