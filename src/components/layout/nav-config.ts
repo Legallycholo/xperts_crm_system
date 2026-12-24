@@ -1,4 +1,4 @@
-import { Bot, Clapperboard, GitBranch, House, Megaphone, Palette, Plug, Settings, Users, Wallet, type LucideIcon } from "lucide-react";
+import { Bot, Clapperboard, GitBranch, House, Mail, Megaphone, Palette, Plug, Settings, Users, Wallet, type LucideIcon } from "lucide-react";
 
 export type Section = "home" | "ads" | "money" | "customers" | "ai" | "other";
 
@@ -23,7 +23,10 @@ export const TABS: NavItem[] = [
 ];
 
 /** Pages that belong to a tab but have no room in the phone bar. */
-export const MORE_ITEMS: NavItem[] = [{ href: "/facebook", label: "Facebook", icon: Clapperboard, section: "ads" }];
+export const MORE_ITEMS: NavItem[] = [
+  { href: "/facebook", label: "Facebook", icon: Clapperboard, section: "ads" },
+  { href: "/newsletter", label: "Newsletter", icon: Mail, section: "customers" },
+];
 
 /** Everything else lives in the drawer (phone) and the lower sidebar groups (desktop). */
 export const AI_ITEMS: NavItem[] = [

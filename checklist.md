@@ -25,6 +25,19 @@ Last updated: 2026-12-23 (everything is built; connecting accounts is what is le
 - [ ] Invitation emails. Code, sender (`EMAIL_FROM`) and Resend domain are ready (2026-12-23). Left: `EMAIL_API_KEY` typed into Vercel by you, then a redeploy and one test invite.
 - [x] Weekly briefing and alert emails built (2026-12-23). They start once `EMAIL_API_KEY`, `EMAIL_FROM`, `SUPABASE_SECRET_KEY` and `CRON_SECRET` are in Vercel.
 
+## Newsletter (built 2026-12-24, not switched on yet)
+
+The website and this app share one key. Until every step is done, the website tells visitors honestly that signing up did not work.
+
+- [x] Applied `supabase/migrations/20261224000100_newsletter.sql` to the live database (2026-12-24).
+- [ ] Yours, Resend: create an API key with **Full access** (a "Sending access" key can send the confirmation emails but not newsletters). Type it into Vercel as `EMAIL_API_KEY`.
+- [ ] Yours, Vercel, this app: `NEWSLETTER_FROM` = `Pressure Washing Xperts <news@updates.tanygrowth.com>`, `NEWSLETTER_REPLY_TO` = the business inbox, `NEWSLETTER_SITE_URL` = `https://www.pressurewashingxpert.com`, plus `SUPABASE_SECRET_KEY` and `CRON_SECRET` if they are not there yet. Redeploy.
+- [ ] Yours: Integrations, create the website form address. In the **website's** Vercel project set `CRM_URL` = `https://xpertscrmsystem.vercel.app` and `CRM_INTAKE_KEY` = the key (shown once). Redeploy the website. Making a new address later replaces the key, so update the website then too.
+- [ ] Together: sign up with your own email, confirm it, send yourself a test, send one newsletter, unsubscribe, press Update results.
+- [ ] Later: send from the business's own domain instead of tanygrowth.com (add the domain in Resend, then change `NEWSLETTER_FROM`).
+
+Limits: Resend's free plan holds 1,000 contacts and 100 single emails a day (confirmation emails and lead alerts share that; newsletters do not count). The app sends at most 50 confirmation emails a day.
+
 ## Settings in Vercel (yours, server-only values typed by you, never pasted in chat)
 
 - [ ] `NEXT_PUBLIC_APP_URL` = `https://xpertscrmsystem.vercel.app` (optional, makes it explicit).

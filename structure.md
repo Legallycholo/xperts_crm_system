@@ -9,6 +9,7 @@ One web app (desktop and mobile) where the team can see, in one place:
 - Marketing performance: Google Analytics (GA4) traffic and conversions, Google Ads clicks, spend and results.
 - Company finances as they relate to marketing: spend, revenue, ROI, budgets.
 - Customers and leads (the CRM part): contacts, segments, lifecycle stage, activity.
+- Newsletter: website sign-ups that confirm their email, and the newsletters written and sent to them.
 - AI agents that read all of the above and tell us where to spend money and what to change.
 
 The product should feel like a finance board first ("where should the next dollar go?") with CRM underneath. The reference for audience/segment/campaign-style structure is Klaviyo: a left-hand nav, a home dashboard of key metrics, segments and profiles, campaigns and flows, and per-channel analytics.
@@ -205,6 +206,7 @@ Syncs run on a schedule, are idempotent (re-running does not duplicate rows), an
 | Phase 5: notification bell, notification preferences, mobile quick add, offline page | Done. The offline page deliberately caches no company data |
 | Invitations the person accepts or declines; join-code access requests the Owner approves or rejects; forgot / reset password; resend confirmation | Done and tested against the live project (see `supa_base.md`) |
 | Invitation emails | Code is in place and switches on with `EMAIL_API_KEY` and `EMAIL_FROM` (Resend). Weekly briefing and alert emails use the same key |
+| Newsletter (`/newsletter`): confirmed sign-ups from the website, write, test, send, results | Built (2026-12-24), tested locally with a stand-in for Resend. Database tables are live; starts once the newsletter settings are in place |
 | Company money by month, quarter and year; read-only Stripe; leads; Facebook ads | Done (2026-12-23), tested on recorded examples. Not yet run against real accounts |
 | Creative Analyst, Channel Advisor, Lead Quality, Quarter Planner, AI Strategist, monthly AI limit | Done (2026-12-23). Claude is tested with stand-in answers, not billed calls |
 | Google sign-in and CAPTCHA | Built, hidden until their public settings exist |

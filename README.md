@@ -9,6 +9,7 @@ Everything in `structure.md` and `Facebook.md` is built. Pages show labelled **s
 - **Money:** month, quarter and year, against the period before and the same period last year. Profit is money received minus all recorded costs. Ad spend is counted once. This is a cash-basis management view in US dollars, not tax bookkeeping.
 - **Stripe, read only:** payments, fees, refunds and disputes. The app never charges, refunds or sends invoices.
 - **Leads:** calls, forms and other conversions, with cost per lead. A website form can post straight into Customers.
+- **Newsletter:** people sign up on the website and confirm by email; you write, test and send newsletters to them. Resend delivers and handles unsubscribes.
 - **Facebook:** each ad and video ranked by cost per result.
 - **AI:** rule-based advisors, plus Claude on top within a monthly limit. It only suggests; a person decides.
 
@@ -25,7 +26,7 @@ npm run lint
 npm run build
 ```
 
-Pages: Home, Ads & traffic (`/marketing`: Google Ads, Leads and Website), Facebook, Money, Customers (contacts, segments, deals), AI Agents, Flows, Integrations, Settings, and `/design` (Owner only), the living style guide with every color, glass level, animation and component.
+Pages: Home, Ads & traffic (`/marketing`: Google Ads, Leads and Website), Facebook, Money, Customers (contacts, segments, deals), Newsletter, AI Agents, Flows, Integrations, Settings, and `/design` (Owner only), the living style guide with every color, glass level, animation and component.
 
 On phones the app uses a floating glass tab bar (Home, Ads, Ask AI, Money, Customers), a side drawer from the menu button or a swipe from the left edge, swipeable sub-tabs and pull to refresh. Desktop uses a glass sidebar that collapses to an icon rail.
 
@@ -47,6 +48,7 @@ Team flow: an Owner invites an email address with a role in Settings. The person
 - `src/lib/data/` the dataset layer: sample generator, database loader and the pure calculations every page uses
 - `src/lib/agents/` rule-based agents, the read-only tool layer and the optional Claude client
 - `src/lib/google/` GA4 and Google Ads connectors, OAuth and token encryption; `src/app/api/` OAuth and cron routes
+- `src/lib/newsletter/` sign-ups, the email layout, sending through Resend Broadcasts and copying results back; `src/app/api/newsletter/` what the website calls
 - `src/lib/finance/`, `src/lib/stripe/` company money and the read-only Stripe sync; `src/lib/leads/`; `src/lib/meta/`, `src/lib/facebook/` the Facebook sync and its ranking; `src/lib/sync.ts` picks the right sync
 - `src/lib/email/` sending, plus the weekly briefing and alerts
 - `src/lib/import/` CSV parsing for each import kind
